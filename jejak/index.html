@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jejak: video perjalananmu setahun</title>
+<meta name="description" content="Ubah Timeline Google Maps jadi video peta perjalananmu selama 2026. Prosesnya di HP-mu sendiri.">
+<meta property="og:title" content="Video perjalananmu selama 2026"><meta property="og:description" content="Ubah Timeline Google Maps jadi video peta. Tinggal tambah lagu."><meta property="og:type" content="website"><meta property="og:url" content="https://remisek.my.id/jejak/">
+<meta name="theme-color" content="#00533d">
+<style>
+@font-face{font-family:Overpass;font-weight:400;src:url(overpass-400.woff2);font-display:swap}
+@font-face{font-family:Overpass;font-weight:700;src:url(overpass-700.woff2);font-display:swap}
+@font-face{font-family:Overpass;font-weight:900;src:url(overpass-900.woff2);font-display:swap}
+:root{--rambu:#00533d;--tua:#003a2b;--putih:#fff;--lembut:#cfe6dc;--kuning:#ffd23c;--tinta:#10231c}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--rambu);color:var(--putih);font:400 17px/1.5 Overpass,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:480px;margin:0 auto;padding:0 20px 40px}
+#atas{position:relative;height:min(40vh,340px);margin:0 -20px;overflow:hidden;background:#0b1c22}
+#demo{position:absolute;left:0;top:50%;width:100%;transform:translateY(-54%);opacity:0;transition:opacity .8s}#demo.siap{opacity:1}
+#atas::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(#00533d00,#00533d 88%)}#atas h1{z-index:1;position:absolute;left:20px;right:20px;bottom:16px;margin:0;font-weight:900;font-size:clamp(30px,9vw,40px);line-height:1.05;letter-spacing:-.02em;text-wrap:balance;text-shadow:0 2px 14px #001a13,0 0 3px #001a13}
+#rel{list-style:none;display:flex;margin:0;padding:18px 0 6px}
+#rel li{flex:1;position:relative;text-align:center;font-size:13px;color:var(--lembut);padding-top:24px}
+#rel li::before{content:"";position:absolute;top:4px;left:50%;width:14px;height:14px;margin-left:-7px;border:3px solid var(--lembut);border-radius:50%;background:var(--rambu);z-index:1}
+#rel li+li::after{content:"";position:absolute;top:10px;right:50%;width:100%;height:3px;background:#3f8370}
+#rel .kini{color:#fff;font-weight:700}#rel .kini::before{background:var(--kuning);border-color:#fff}
+#rel .lewat::before{background:#fff;border-color:#fff}#rel .kini::after,#rel .lewat::after{background:#fff!important}
+h2{font-weight:900;font-size:27px;line-height:1.15;margin:18px 0 8px;letter-spacing:-.01em;outline:0;text-wrap:balance}
+p{margin:0 0 14px}.kecil{font-size:15px;color:var(--lembut)}
+.papan{border:3px solid #fff;border-radius:14px;padding:16px 18px;margin:14px 0}
+ol.cara{margin:0;padding:0;list-style:none;counter-reset:c}
+ol.cara li{counter-increment:c;padding:9px 0 9px 38px;position:relative}ol.cara li+li{border-top:1px solid #3f8370}
+ol.cara li::before{content:counter(c);position:absolute;left:0;top:9px;font-weight:900;color:var(--kuning);font-size:20px;line-height:1.3}
+.hp{display:flex;gap:8px;margin:14px 0 0}
+button,.tombol{font:700 17px/1.2 Overpass,system-ui,sans-serif;min-height:50px;border-radius:12px;border:3px solid #fff;background:transparent;color:#fff;padding:13px 18px 10px;cursor:pointer;text-align:center;text-decoration:none}
+.hp button{flex:1}.hp button[aria-pressed=true]{background:#fff;color:var(--rambu)}
+.utama{display:block;width:100%;background:var(--kuning);color:var(--tinta);border-color:var(--kuning);font-size:19px;font-weight:900;min-height:58px;margin:18px 0 10px}
+.utama:disabled{opacity:.6}.kedua{display:block;width:100%;margin:0 0 10px}
+.tautan{border:0;padding:10px 0;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-weight:400;color:var(--lembut)}
+button:active,.tombol:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid var(--kuning);outline-offset:3px}
+#berkas{position:absolute;opacity:0;width:1px;height:1px}#berkas:focus-visible+label{outline:3px solid #fff;outline-offset:3px}#pilih{position:relative}
+.sibuk{opacity:.7;pointer-events:none}
+.salah{background:#fff;color:#8c1414;border-radius:12px;padding:12px 16px;font-weight:700}
+label.isian{display:block;font-weight:700;margin:14px 0 6px}
+input[type=text],select{width:100%;font:400 18px/1.2 Overpass,system-ui,sans-serif;padding:14px 14px 11px;border-radius:12px;border:0;background:#fff;color:var(--tinta);min-height:52px}
+#kanvas,#hasil{display:block;margin:14px auto;max-width:100%;height:min(56vh,560px);aspect-ratio:9/16;border-radius:14px;border:3px solid #fff;background:var(--tua)}
+.jalur{height:12px;border-radius:6px;background:var(--tua);overflow:hidden}#isi{height:100%;background:var(--kuning);transform:scaleX(0);transform-origin:left}
+.baris{display:flex;justify-content:space-between;font-weight:700;margin:12px 0 8px;font-variant-numeric:tabular-nums}
+.qr{background:#fff;border-radius:14px;padding:10px;margin:14px auto;width:min(100%,290px)}.qr img{display:block;width:100%;height:auto}
+#dalamapp{background:var(--kuning);color:var(--tinta);border-radius:12px;padding:14px 16px;margin:16px 0 0}#dalamapp button{border-color:var(--tinta);color:var(--tinta);margin-top:10px;width:100%}
+footer{border-top:1px solid #3f8370;margin-top:34px;padding-top:16px;font-size:14px;color:var(--lembut)}footer a{color:#fff}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body><main>
+<div id="atas"><canvas id="demo" width="720" height="1280" aria-hidden="true"></canvas><h1>Ke mana saja kamu selama 2026?</h1></div>
+<div id="dalamapp" hidden><b>Buka di Chrome dulu.</b> Browser bawaan aplikasi ini sering gagal menyimpan video. Salin alamatnya, lalu tempel di Chrome.<button id="salin">Salin alamat</button></div>
+<ol id="rel" aria-label="Langkah"><li class="kini" aria-current="step">Ekspor</li><li>Pilih file</li><li>Buat</li><li>Lihat</li><li>Download</li></ol>
+
+<section class="langkah" id="l1"><h2 tabindex="-1">Ambil data perjalananmu</h2>
+<p>Google Maps sudah mencatat rutemu kalau Timeline-nya menyala. Simpan catatan itu jadi file.</p>
+<div class="hp" role="group" aria-label="Jenis HP"><button data-hp="android" aria-pressed="true">Android</button><button data-hp="iphone" aria-pressed="false">iPhone</button></div>
+<div class="papan" id="android"><ol class="cara"><li>Buka <b>Setelan</b> HP, bukan Google Maps</li><li>Pilih <b>Lokasi</b>, lalu <b>Layanan lokasi</b></li><li>Pilih <b>Timeline</b> (Linimasa)</li><li>Tekan <b>Ekspor data Timeline</b>, lalu simpan di folder Download</li></ol></div>
+<div class="papan" id="iphone" hidden><ol class="cara"><li>Buka <b>Google Maps</b>, tekan foto profil</li><li>Pilih <b>Setelan</b></li><li>Buka <b>Konten pribadi</b> atau <b>Lokasi &amp; privasi</b></li><li>Tekan <b>Ekspor data Timeline</b>, lalu <b>Simpan ke File</b></li></ol></div>
+<p class="kecil">Nama menu bisa sedikit berbeda di tiap HP. Kalau tidak ketemu, cari “Timeline” di kolom pencarian Setelan.</p>
+<button class="utama" data-ke="2">File sudah kusimpan</button></section>
+
+<section class="langkah" id="l2" hidden><h2 tabindex="-1">Pilih file Timeline</h2>
+<p>Cari file bernama <b>Timeline.json</b> atau <b>location-history.json</b> di folder Download.</p>
+<input type="file" id="berkas"><label class="tombol utama" id="pilih" for="berkas"><span id="pilihteks">Pilih file Timeline</span></label>
+<p class="salah" id="salah2" role="alert" hidden></p>
+<p class="kecil">File ini dibaca di HP-mu saja dan tidak dikirim ke kami. Yang diambil dari internet hanya gambar peta di daerah yang kamu lewati.</p>
+<button class="kedua" id="contoh">Coba pakai data contoh</button><button class="tautan" data-ke="1">Kembali ke cara ekspor</button></section>
+
+<section class="langkah" id="l3" hidden>
+<div id="atur"><h2 tabindex="-1">Atur videomu</h2>
+<label class="isian" for="tahun">Tahun</label><select id="tahun"></select>
+<label class="isian" for="judul">Judul di video</label><input type="text" id="judul" maxlength="32" autocomplete="off">
+<p class="salah" id="salah3" role="alert" style="margin-top:16px" hidden></p>
+<button class="utama" id="buat">Buat video</button><p class="kecil">Rute dekat rumahmu ikut terlihat di peta. Lihat dulu hasilnya sebelum dibagikan.</p><button class="tautan" data-ke="2">Ganti file</button></div>
+<div id="proses" hidden><div class="baris"><span id="status" role="status">Mengambil peta satelit</span><span id="persen">0%</span></div><div class="jalur"><div id="isi"></div></div>
+<canvas id="kanvas" width="720" height="1280"></canvas><p class="kecil">Jangan tutup atau pindah aplikasi sampai selesai. HP lama butuh waktu lebih lama.</p><button class="tautan" data-ke="2">Batalkan</button></div></section>
+
+<section class="langkah" id="l4" hidden><h2 tabindex="-1">Videomu sudah jadi</h2><p id="ringkas"></p>
+<video id="hasil" controls playsinline loop muted autoplay></video>
+<button class="utama" id="lanjut">Lanjut download</button><button class="tautan" data-ke="3" id="ulang">Ubah judul atau tahun</button></section>
+
+<section class="langkah" id="l5" hidden><h2 tabindex="-1">Suka hasilnya? Sawer Rp5.000</h2>
+<p>Seikhlasnya untuk yang bikin alat ini. Scan QRIS ini, atau simpan gambarnya lalu buka dari galeri di GoPay, DANA, OVO, ShopeePay, atau m-banking.</p>
+<div class="qr"><img src="../qris.png" width="780" height="780" alt="Kode QRIS GoPay untuk sawer ke pengembang"></div>
+<a class="tombol kedua" href="../qris.png" download="qris-sawer-jejak.png">Simpan gambar QRIS</a>
+<button class="utama" id="simpan">Download video</button><button class="kedua" id="bagi" hidden>Bagikan langsung</button>
+<div class="papan" id="sudah" role="status" hidden><b>Video tersimpan di folder Download.</b><br>Buka TikTok atau Instagram, unggah videonya, lalu tambah lagu favoritmu di sana.</div>
+<button class="tautan" data-ke="4">Lihat video lagi</button></section>
+
+<footer>Jarak dihitung dari titik GPS, jadi hanya perkiraan. Tidak terafiliasi dengan Google.<br>Peta: <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Nama tempat: <a href="https://www.geonames.org">GeoNames</a>, CC BY 4.0.</footer>
+</main><script src="mp4-muxer.js"></script><script src="app.js?v=1"></script></body></html>
