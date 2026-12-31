@@ -274,7 +274,8 @@ $('buat').onclick=async()=>{
   }catch(x){if(x.message!=='batal'&&id===kerja){console.error(x);$('atur').hidden=false;$('proses').hidden=true;
     pesan('salah3',{kosong:'Tidak ada perjalanan lebih dari 1 km di tahun itu. Coba pilih tahun lain.',peta:'Peta satelit gagal dimuat. Cek internetmu, lalu tekan Buat video lagi.',peramban:'Browser ini belum bisa membuat video. Buka halaman ini di Chrome.'}[x.message]||'Video gagal dibuat di HP ini. Tutup aplikasi lain, lalu tekan Buat video lagi.')}}
   if(id===kerja)$('buat').disabled=false;if(bangun){bangun.release().catch(()=>{});bangun=null}};
-$('lanjut').onclick=()=>{$('hasil').pause();ke(5)};
+$('hasil').oncontextmenu=e=>e.preventDefault();
+$('lanjut').onclick=()=>{$('sudah').hidden=true;$('hasil').pause();ke(5)};
 $('simpan').onclick=()=>{const a=document.createElement('a'),x=video.type.includes('webm')?'webm':'mp4';a.href=urlVideo;a.download='jejak-'+$('tahun').value+'.'+x;document.body.append(a);a.click();a.remove();$('sudah').hidden=false;$('sudah').scrollIntoView({behavior:'smooth',block:'nearest'})};
 $('bagi').onclick=async()=>{const x=video.type.includes('webm')?'webm':'mp4';try{await navigator.share({files:[new File([video],'jejak-'+$('tahun').value+'.'+x,{type:video.type})]})}catch(e){}};
 try{if(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.mp4',{type:'video/mp4'})]}))$('bagi').hidden=false}catch(e){}

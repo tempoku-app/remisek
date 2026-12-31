@@ -52,7 +52,7 @@ footer{border-top:1px solid #3f8370;margin-top:34px;padding-top:16px;font-size:1
 </style></head><body><main>
 <div id="atas"><canvas id="demo" width="720" height="1280" aria-hidden="true"></canvas><h1>Ke mana saja kamu selama 2026?</h1></div>
 <div id="dalamapp" hidden><b>Buka di Chrome dulu.</b> Browser bawaan aplikasi ini sering gagal menyimpan video. Salin alamatnya, lalu tempel di Chrome.<button id="salin">Salin alamat</button></div>
-<ol id="rel" aria-label="Langkah"><li class="kini" aria-current="step">Ekspor</li><li>Pilih file</li><li>Buat</li><li>Lihat</li><li>Download</li></ol>
+<ol id="rel" aria-label="Langkah"><li class="kini" aria-current="step">Ekspor</li><li>File</li><li>Buat</li><li>Lihat</li><li>Bayar</li><li>Unduh</li></ol>
 
 <section class="langkah" id="l1"><h2 tabindex="-1">Buat file perjalananmu dulu</h2>
 <p>File ini belum ada di HP-mu. Kamu membuatnya sendiri dari catatan <b>Linimasa</b> (Timeline) Google Maps.</p>
@@ -83,16 +83,19 @@ footer{border-top:1px solid #3f8370;margin-top:34px;padding-top:16px;font-size:1
 <canvas id="kanvas" width="720" height="1280"></canvas><p class="kecil">Jangan tutup atau pindah aplikasi sampai selesai. HP lama butuh waktu lebih lama.</p><button class="tautan" data-ke="2">Batalkan</button></div></section>
 
 <section class="langkah" id="l4" hidden><h2 tabindex="-1">Videomu sudah jadi</h2><p id="ringkas"></p>
-<video id="hasil" controls playsinline loop muted autoplay></video>
-<button class="utama" id="lanjut">Lanjut download</button><button class="tautan" data-ke="3" id="ulang">Ubah judul atau tahun</button></section>
+<video id="hasil" controls controlslist="nodownload" disablepictureinpicture playsinline loop muted autoplay></video>
+<button class="utama" id="lanjut">Lanjut</button><button class="tautan" data-ke="3" id="ulang">Ubah judul atau tahun</button></section>
 
 <section class="langkah" id="l5" hidden><h2 tabindex="-1">Sawer minimal Rp5.000 untuk download video</h2>
 <p>Scan QRIS ini, atau simpan gambarnya lalu buka dari galeri di GoPay, DANA, OVO, ShopeePay, atau m-banking.</p>
 <div class="qr"><img src="../qris.png" width="780" height="780" alt="Kode QRIS GoPay untuk sawer ke pengembang"></div>
 <a class="tombol kedua" href="../qris.png" download="qris-sawer-jejak.png">Simpan gambar QRIS</a>
+<button class="utama" data-ke="6">Sudah bayar, lanjut download</button><button class="tautan" data-ke="4">Lihat video lagi</button></section>
+
+<section class="langkah" id="l6" hidden><h2 tabindex="-1">Terima kasih! Silakan download videomu</h2>
 <button class="utama" id="simpan">Download video</button><button class="kedua" id="bagi" hidden>Bagikan langsung</button>
 <div class="papan" id="sudah" role="status" hidden><b>Video tersimpan di folder Download.</b><br>Buka TikTok atau Instagram, unggah videonya, lalu tambah lagu favoritmu di sana.</div>
-<button class="tautan" data-ke="4">Lihat video lagi</button></section>
+<button class="tautan" data-ke="5">Kembali ke QRIS</button></section>
 
 <footer>Jarak dihitung dari titik GPS, jadi hanya perkiraan. Tidak terafiliasi dengan Google.<br>Peta: <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Nama tempat: <a href="https://www.geonames.org">GeoNames</a>, CC BY 4.0.</footer>
-</main><script src="mp4-muxer.js"></script><script src="app.js?v=5"></script></body></html>
+</main><script src="mp4-muxer.js"></script><script src="app.js?v=6"></script></body></html>
