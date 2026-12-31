@@ -118,6 +118,35 @@ function lapis(c,maks){const z=Math.min(maks,Math.max(2,Math.log2(c.s/256)+.1)),
   const a=Math.max(0,Math.min(1,(f-.3)/.4));
   return a<=0?[[b,1]]:a>=1?[[b+1,1]]:[[b,1],[b+1,a]]}
 
+/* ---------- Rangkuman di akhir video ---------- */
+const BARIS=9,TB=31,DASAR=975,PUDAR='#c4d3cd'; // baris tujuan, tinggi baris, garis dasar baris terakhir
+function namaTujuan(p){let b=null,n=1e9;const a=Math.floor(p.lat*4),c=Math.floor(p.lon*4);
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const q of GRID.get((a+i)+','+(c+j))||[]){const d=jarak(p,q),v=d-(q.r===3?7:q.r===2?4:0);if(d<25&&v<n){n=v;b=q}}
+  b=b||dekat(p.lat,p.lon,60);return b?b.nama:'Tempat lain'}
+function rangkum(trips){
+  const HARI=864e5,ujung=trips.map(t=>t.pts[t.pts.length-1]);
+  const lama=trips.map((t,i)=>Math.min(30,Math.max(.3,((i+1<trips.length?trips[i+1].t:ujung[i].t+HARI)-ujung[i].t)/HARI)));
+  // rumah = tempat bermalam paling lama dalam 45 hari sebelum dan sesudahnya (tetap benar kalau pindah rumah)
+  const rumah=trips.map((t,i)=>{const m=new Map();let b=null;
+    for(let j=i;j>=0&&t.t-trips[j].t<45*HARI;j--)isi(j);for(let j=i+1;j<trips.length&&trips[j].t-t.t<45*HARI;j++)isi(j);
+    function isi(j){const p=ujung[j],k=Math.round(p.lat*20)+','+Math.round(p.lon*20),v=m.get(k)||{p,n:0};v.n+=lama[j];m.set(k,v);if(!b||v.n>b.n)b=v}
+    return b.p});
+  // satu perjalanan = berangkat sampai pulang; menginap berhari-hari tetap dihitung satu
+  const J=[];let g=null;
+  trips.forEach((t,i)=>{const jeda=i&&(t.t-ujung[i-1].t)/HARI;
+    if(!g||jarak(ujung[i-1],rumah[i])<10||jeda>21||jeda>3.5&&jarak(g.dari,rumah[i])>15){g={t0:t.t,km:0,hari:[],dari:t.pts[0],jauh:t.pts[0],dj:-1};J.push(g)}
+    g.hari.push(t);g.km+=t.km;g.t1=ujung[i].t;for(const p of t.pts){const d=jarak(g.dari,p);if(d>g.dj){g.dj=d;g.jauh=p}}});
+  for(const j of J){j.nama=namaTujuan(j.jauh);j.kali=1}
+  let D=J;
+  if(J.length>BARIS){const m=new Map();for(const j of J){const a=m.get(j.nama);if(a){a.km+=j.km;a.kali++;a.hari.push(...j.hari)}else m.set(j.nama,{...j,hari:[...j.hari]})}D=[...m.values()]}
+  const pilih=new Set([...D].sort((a,b)=>b.km-a.km).slice(0,BARIS)),ada=D.filter(j=>pilih.has(j)),sisa=D.filter(j=>!pilih.has(j));
+  for(const j of sisa)for(const t of j.hari)t.warna=PUDAR;
+  const tgl=j=>{if(j.kali>1)return j.kali+' kali';const a=new Date(j.t0),b=new Date(j.t1),A=a.getDate()+' '+BULAN[a.getMonth()],B=b.getDate()+' '+BULAN[b.getMonth()];
+    return A===B?A:a.getMonth()===b.getMonth()?a.getDate()+'\u2013'+B:A+' \u2013 '+B};
+  const baris=ada.map((j,i)=>{const w=WARNA[i%WARNA.length];for(const t of j.hari)t.warna=w;return{warna:w,nama:j.nama,ket:tgl(j),km:j.km}});
+  if(sisa.length)baris.push({warna:PUDAR,nama:sisa.length+' tujuan lain',ket:'',km:sisa.reduce((s,j)=>s+j.km,0)});
+  return{baris,jumlah:J.length,atas:DASAR-(baris.length-1)*TB-40}}
+
 /* ---------- Rencana gerak kamera ---------- */
 function rencana(trips,opsi){
   const intro=opsi.intro,jalan=opsi.jalan,akhir=opsi.akhir,N=Math.round((intro+jalan+akhir)*FPS);
@@ -135,6 +164,7 @@ function rencana(trips,opsi){
   let X0=9,X1=-9,Y0=9,Y1=-9;for(const t of trips)for(const p of t.pts){X0=Math.min(X0,p.x);X1=Math.max(X1,p.x);Y0=Math.min(Y0,p.y);Y1=Math.max(Y1,p.y)}
   const lebarMin=70/40075/Math.cos(kep[0].lat*Math.PI/180);
   const skala=(w,h)=>Math.min(W*.74/Math.max(w,lebarMin*.74),H*.5/Math.max(h,1e-9));
+  const rk=opsi.polos?null:rangkum(trips);
   const cam=new Array(N),J=45;
   for(let f=0;f<N;f++){
     let a0=9,a1=-9,b0=9,b1=-9;
@@ -142,6 +172,9 @@ function rencana(trips,opsi){
     else for(let g=Math.max(0,f-J);g<=Math.min(f0+fj,f+J);g++){const k=kep[g];
       // sertakan simpul yang dilewati agar jalur panjang tidak terpotong
       a0=Math.min(a0,k.x);a1=Math.max(a1,k.x);b0=Math.min(b0,k.y);b1=Math.max(b1,k.y)}
+    if(rk&&f>=f0+fj+4){ // sisakan ruang untuk rangkuman di bawah peta
+      const s=Math.min(W*.74/Math.max((a1-a0)*1.15,lebarMin*.74),(rk.atas-350)/Math.max((b1-b0)*1.15,1e-9));
+      cam[f]=[(a0+a1)/2,(b0+b1)/2+(CY-(330+rk.atas)/2)/s,Math.log(s)];continue}
     cam[f]=[(a0+a1)/2,(b0+b1)/2,Math.log(skala((a1-a0)*1.15,(b1-b0)*1.15))]}
   for(let ul=0;ul<3;ul++)for(let c=0;c<3;c++){const s=cam.map(q=>q[c]),R=14;let j=0;
     const g=i=>s[Math.max(0,Math.min(N-1,i))];for(let i=-R;i<=R;i++)j+=g(i);
@@ -151,7 +184,7 @@ function rencana(trips,opsi){
   let maks=12,ks;for(;;){const S=new Set();for(let f=0;f<N;f+=2)for(const[z]of lapis(C[f],maks))for(const p of petakUntuk(C[f],z))S.add(p.k);ks=[...S];if(ks.length<=opsi.petakMaks||maks<=4)break;maks--}
   // Path2D per trip, koordinat relatif supaya presisi
   const ox=(X0+X1)/2,oy=(Y0+Y1)/2,U=2**22;
-  trips.forEach((t,i)=>{t.warna=WARNA[i%WARNA.length];const g=new Path2D();let lx,ly;
+  trips.forEach((t,i)=>{if(!rk)t.warna=WARNA[i%WARNA.length];const g=new Path2D();let lx,ly;
     t.pts.forEach((p,j)=>{const x=(p.x-ox)*U,y=(p.y-oy)*U;if(!j)g.moveTo(x,y);else if(j===t.pts.length-1||Math.hypot(x-lx,y-ly)>6)g.lineTo(x,y);else return;lx=x;ly=y});t.path=g});
   // tempat yang dilewati dan kapan
   const lewat=new Map(),besar=new Set();
@@ -159,7 +192,7 @@ function rencana(trips,opsi){
     cek(p.lat,p.lon,p.d);const q=t.pts[j-1];if(q){const g=p.d-q.d;if(g>3&&g<40)for(let s=3;s<g;s+=3)cek(q.lat+(p.lat-q.lat)*s/g,q.lon+(p.lon-q.lon)*s/g,q.d+s)}}));
   const m=.0006;for(const p of TEMPAT){if(p.r<3)continue;if(p.x>X0-.02&&p.x<X1+.02&&p.y>Y0-.03&&p.y<Y1+.03)besar.add(p)}
   const calon=[...new Set([...lewat.keys(),...besar])].sort((a,b)=>b.r-a.r||(lewat.has(b)-lewat.has(a))||a.i-b.i).slice(0,500);
-  return{trips,N,f0,fj,kep,C,maks,ks,ox,oy,U,total,lewat,calon,opsi,nama:'',tempo:-99,alfa:new Map()}}
+  return{trips,N,f0,fj,kep,C,maks,ks,ox,oy,U,total,lewat,calon,opsi,rk,nama:'',tempo:-99,alfa:new Map()}}
 
 /* ---------- Menggambar satu frame ---------- */
 const F=(w,s)=>w+' '+s+'px Overpass, sans-serif';
@@ -183,6 +216,7 @@ function gambar(g,R,f){
   const teks=(s,x,y,font,al,warna,garis)=>{g.font=font;g.textAlign=al;g.lineJoin='round';g.lineWidth=garis||6;g.strokeStyle='rgba(0,14,14,.62)';g.strokeText(s,x,y);g.fillStyle=warna||'#fff';g.fillText(s,x,y)};
   // nama tempat
   const kotak=[[60,110,660,325],[0,H-300,W,H]];if(!selesai)kotak.push([hx-14,hy-14,hx+14,hy+14]);
+  if(selesai&&R.rk)kotak.push([0,R.rk.atas-14,W,H]);
   if(R.opsi.polos)kotak.length=0;
   let jml=0;
   for(const p of R.calon){
@@ -205,7 +239,13 @@ function gambar(g,R,f){
   teks(km(selesai?R.total:k.km)+' km',W/2,238,F(900,88),'center','#fff',9);
   const g2=Math.max(0,Math.min(1,(f-R.f0-R.fj-24)/20));
   if(g2<1){g.globalAlpha=1-g2;teks((R.nama?R.nama+', ':'')+BULAN[d.getMonth()]+' '+d.getFullYear(),W/2,290,F(700,30),'center')}
-  if(g2>0){g.globalAlpha=g2;teks(R.trips.length+' hari perjalanan, '+R.lewat.size+' tempat',W/2,290,F(700,30),'center')}
+  if(g2>0){g.globalAlpha=g2;teks(R.rk.jumlah+' perjalanan, '+R.lewat.size+' tempat',W/2,290,F(700,30),'center');
+    const y0=R.rk.atas,gb=g.createLinearGradient(0,y0-90,0,y0+50);gb.addColorStop(0,'rgba(0,16,14,0)');gb.addColorStop(1,'rgba(0,16,14,.66)');g.fillStyle=gb;g.fillRect(0,y0-90,W,H-y0+90);
+    // kolom km berhenti di x=622 supaya tidak tertutup tombol TikTok/Reels
+    R.rk.baris.forEach((b,i)=>{const v=Math.max(0,Math.min(1,(f-R.f0-R.fj-30-i*4)/10));if(!v)return;const y=y0+40+i*TB;g.globalAlpha=v;
+      g.fillStyle=b.warna;g.fillRect(48,y-17,24,17);teks(km(b.km)+' km',622,y,F(900,23),'right',b.warna,5);const lk=g.measureText(km(b.km)+' km').width;
+      const ket=b.ket?', '+b.ket:'';g.font=F(700,23);let n=b.nama;while(n.length>4&&g.measureText(n+ket).width>622-lk-14-86)n=n.slice(0,-2).trimEnd()+'\u2026';
+      teks(n+ket,86,y,F(700,23),'left','#fff',5)})}
   g.globalAlpha=1;
   teks('Bikin punyamu: remisek.my.id/jejak',W/2,H-262,F(700,22),'center','#fff',4);
   teks('Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH',W/2,H-232,F(400,15),'center','#fff',3);
@@ -290,12 +330,12 @@ $('buat').onclick=async()=>{
     const th=+$('tahun').value,trips=susunTrip(semua,th);if(!trips.length)throw Error('kosong');
     $('atur').hidden=true;$('proses').hidden=false;lapor(0,'Mengambil peta satelit');scrollTo(0,0);await tunggu(30);if(id!==kerja)throw Error('batal');
     try{bangun=await navigator.wakeLock.request('screen')}catch(e){}
-    const R=rencana(trips,{intro:1,jalan:Math.min(23,8+trips.length*1.1),akhir:5,petakMaks:340});R.judul=$('judul').value.trim();
+    const R=rencana(trips,{intro:1,jalan:Math.min(23,8+trips.length*1.1),akhir:7,petakMaks:340});R.judul=$('judul').value.trim();
     await ambilSemua(R.ks,a=>lapor(a*.3));if(id!==kerja)throw Error('batal');
     lapor(.3,'Menggambar perjalananmu');
     video=await rekam(R,$('kanvas'),a=>lapor(.3+a*.7),id);
     if(urlVideo)URL.revokeObjectURL(urlVideo);urlVideo=URL.createObjectURL(video);
-    $('hasil').src=urlVideo;$('ringkas').textContent=km(R.total)+' km, '+R.trips.length+' hari perjalanan, '+R.lewat.size+' tempat.';
+    $('hasil').src=urlVideo;$('ringkas').textContent=km(R.total)+' km, '+R.rk.jumlah+' perjalanan, '+R.lewat.size+' tempat.';
     ke(4)
   }catch(x){if(x.message!=='batal'&&id===kerja){console.error(x);$('atur').hidden=false;$('proses').hidden=true;
     pesan('salah3',{kosong:'Tidak ada perjalanan lebih dari 1 km di tahun itu. Coba pilih tahun lain.',peta:'Peta satelit gagal dimuat. Cek internetmu, lalu tekan Buat video lagi.',peramban:'Browser ini belum bisa membuat video. Buka halaman ini di Chrome.'}[x.message]||'Video gagal dibuat di HP ini. Tutup aplikasi lain, lalu tekan Buat video lagi.')}}
