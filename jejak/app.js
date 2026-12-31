@@ -316,10 +316,11 @@ function siapkanTahun(){
 let judulAsli=true;const isiJudul=()=>{if(judulAsli)$('judul').value='Perjalanan '+$('tahun').value};
 $('tahun').onchange=isiJudul;$('judul').oninput=()=>judulAsli=false;
 $('berkas').onchange=async e=>{const b=e.target.files[0];e.target.value='';if(!b)return;
-  pesan('salah2','');$('pilih').classList.add('sibuk');$('pilihteks').textContent='Membaca file…';await tunggu(60);
+  pesan('salah2','');$('nol').open=false;$('pilih').classList.add('sibuk');$('pilihteks').textContent='Membaca file…';await tunggu(60);
   try{let d;if(!b.size)throw Error('nol');try{d=await bacaTimeline(b,a=>{$('pilihteks').textContent='Membaca file… '+Math.round(a*100)+'%'})}catch(x){console.error(x);throw Error(x instanceof RangeError?'besar':'json')}
     semua=d;isContoh=false;if(semua.length<2)throw Error('kosong');siapkanTahun()}
-  catch(x){pesan('salah2',{nol:'File ini masih kosong (0 B) karena ekspornya belum selesai. Ulangi Ekspor data Linimasa, lalu tunggu di halaman itu sampai selesai.',json:'File ini tidak bisa dibaca. Kalau namanya Linimasa.json atau Timeline.json, ekspornya mungkin terputus. Ulangi ekspornya, lalu pilih file yang baru.',besar:'File ini terlalu besar untuk memori HP ini. Coba buka halaman ini di laptop.'}[x.message]||'Belum ada perjalanan di file ini. Kemungkinan Linimasa di Google Maps belum pernah dinyalakan.')}
+  catch(x){pesan('salah2',{nol:'File ini masih kosong (0 MB), jadi belum bisa dibuat video. Ikuti langkah di bawah ini, lalu pilih filenya lagi.',json:'File ini tidak bisa dibaca. Kalau namanya Linimasa.json atau Timeline.json, ekspornya mungkin terputus. Ulangi ekspornya, lalu pilih file yang baru.',besar:'File ini terlalu besar untuk memori HP ini. Coba buka halaman ini di laptop.'}[x.message]||'Belum ada perjalanan di file ini. Kemungkinan Linimasa di Google Maps belum pernah dinyalakan.');
+    if(x.message==='nol'){$('nol').open=true;$('salah2').scrollIntoView({behavior:'smooth',block:'start'})}}
   $('pilih').classList.remove('sibuk');$('pilihteks').textContent='Pilih file'};
 document.querySelectorAll('[data-contoh]').forEach(b=>b.onclick=()=>{semua=contoh();isContoh=true;siapkanTahun()});
 $('buat').onclick=async()=>{
@@ -345,6 +346,7 @@ $('lanjut').onclick=()=>{$('sudah').hidden=true;$('hasil').pause();ke(5)};
 $('simpan').onclick=()=>{const a=document.createElement('a'),x=video.type.includes('webm')?'webm':'mp4';a.href=urlVideo;a.download='jejak-'+$('tahun').value+'.'+x;document.body.append(a);a.click();a.remove();$('sudah').hidden=false;$('sudah').scrollIntoView({behavior:'smooth',block:'nearest'})};
 $('bagi').onclick=async()=>{const x=video.type.includes('webm')?'webm':'mp4';try{await navigator.share({files:[new File([video],'jejak-'+$('tahun').value+'.'+x,{type:video.type})]})}catch(e){}};
 try{if(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.mp4',{type:'video/mp4'})]}))$('bagi').hidden=false}catch(e){}
+{const c=$('nol').cloneNode(true);c.removeAttribute('id');document.querySelector('#l1 details').before(c)} // panduan yang sama di langkah 1
 const ua=navigator.userAgent;
 pilihHp(/iPhone|iPad|iPod/.test(ua)?'iphone':'android');
 if(/TikTok|musical_ly|BytedanceWebview|trill|Instagram|FBAN|FBAV|Threads|Barcelona/i.test(ua))$('dalamapp').hidden=false;

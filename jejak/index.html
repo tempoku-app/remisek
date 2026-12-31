@@ -57,7 +57,7 @@ footer{border-top:1px solid #3f8370;margin-top:34px;padding-top:16px;font-size:1
 <section class="langkah" id="l1"><h2 tabindex="-1">Buat file perjalananmu dulu</h2>
 <p>File ini belum ada di HP-mu. Kamu membuatnya sendiri dari catatan <b>Linimasa</b> (Timeline) Google Maps.</p>
 <div class="hp" role="group" aria-label="Jenis HP"><button data-hp="android" aria-pressed="true">Android</button><button data-hp="iphone" aria-pressed="false">iPhone</button></div>
-<div class="papan" id="android"><ol class="cara"><li>Buka <b>Setelan</b> HP (ikon roda gigi), bukan Google Maps</li><li>Ketik <b>lokasi</b> di kolom pencarian paling atas, lalu buka <b>Lokasi</b></li><li>Gulir ke bawah, pilih <b>Linimasa</b> (Timeline). Kalau tidak ada, buka <b>Layanan lokasi</b> dulu</li><li>Tekan <b>Ekspor data Linimasa</b>, lalu <b>Lanjutkan</b></li><li>Pilih folder <b>Download</b>, tekan <b>Simpan</b></li><li>Tunggu di halaman itu sampai ekspor selesai, baru kembali ke sini</li></ol></div>
+<div class="papan" id="android"><ol class="cara"><li>Buka <b>Setelan</b> HP (ikon roda gigi), bukan Google Maps</li><li>Ketik <b>lokasi</b> di kolom pencarian paling atas, lalu buka <b>Lokasi</b></li><li>Gulir ke bawah, pilih <b>Linimasa</b> (Timeline). Kalau tidak ada, buka <b>Layanan lokasi</b> dulu</li><li>Tekan <b>Ekspor data Linimasa</b>, lalu <b>Lanjutkan</b></li><li>Pilih folder <b>Download</b>, tekan <b>Simpan</b></li><li>Tunggu di halaman itu sampai ekspor selesai, baru kembali ke sini. Kalau filenya masih <b>0 MB</b>, berarti belum selesai</li></ol></div>
 <div class="papan" id="iphone" hidden><ol class="cara"><li>Buka <b>Google Maps</b>, tekan <b>foto profil</b></li><li>Pilih <b>Linimasa Anda</b></li><li>Tekan <b>titik tiga</b> di kanan atas</li><li>Pilih <b>Setelan lokasi &amp; privasi</b></li><li>Tekan <b>Ekspor data Linimasa</b></li><li>Pilih <b>Simpan ke File</b>, lalu kembali ke sini</li></ol></div>
 <p class="catatan"><b>Lamanya Linimasa tersimpan tergantung pada pengaturan di HP-mu.</b> Banyak HP hanya menyimpan 3 bulan terakhir, jadi videomu memuat perjalanan yang masih tersimpan saja.</p>
 <details><summary>Menunya tidak ketemu</summary><p>Nama menu bisa sedikit berbeda di tiap HP. Di kolom pencarian Setelan, coba ketik “lokasi”, “linimasa”, atau “timeline”. Jangan tekan menu <b>Hapus data Linimasa</b>, karena catatan perjalananmu akan hilang.</p></details>
@@ -70,6 +70,9 @@ footer{border-top:1px solid #3f8370;margin-top:34px;padding-top:16px;font-size:1
 <input type="file" id="berkas"><label class="tombol utama" id="pilih" for="berkas"><span id="pilihteks">Pilih file</span></label>
 <button class="kedua" data-ke="1">Belum punya file? Lihat caranya</button>
 <p class="salah" id="salah2" role="alert" hidden></p>
+<details id="nol"><summary>File-ku 0 MB (kosong)</summary><p>Artinya filenya sudah dibuat, tapi isinya belum tertulis. Coba urut dari atas:</p>
+<ol class="cara"><li><b>Tunggu 2 sampai 5 menit</b>, lalu cek lagi ukurannya di folder Download. Catatan yang banyak butuh waktu lebih lama</li><li><b>Cek isinya di Google Maps:</b> tekan foto profil, lalu <b>Linimasa Anda</b>. Kalau di sana kosong, memang belum ada yang bisa diekspor</li><li><b>Hapus file 0 MB itu, lalu ekspor ulang.</b> Simpan ke folder <b>Download</b> di HP, bukan Google Drive. Biarkan layar menyala dan jangan pindah aplikasi sampai selesai</li><li><b>Masih 0 MB?</b> Kosongkan sedikit penyimpanan HP, perbarui Google Maps dan Layanan Google Play, nyalakan ulang HP, lalu ekspor sekali lagi</li><li>Kalau filenya ada beberapa, pilih yang <b>terbaru</b>, misalnya Linimasa (1).json</li></ol>
+<p><b>Jangan hapus data</b> Google Maps atau Layanan Google Play, karena catatan perjalananmu bisa ikut hilang. Kalau ukurannya beberapa KB, bukan 0, coba pilih saja filenya.</p></details>
 <p class="kecil">File ini dibaca di HP-mu saja dan tidak dikirim ke kami. Yang diambil dari internet hanya gambar peta di daerah yang kamu lewati.</p>
 <button class="tautan" data-contoh>Coba pakai data contoh</button></section>
 
@@ -98,4 +101,4 @@ footer{border-top:1px solid #3f8370;margin-top:34px;padding-top:16px;font-size:1
 <button class="tautan" data-ke="5">Kembali ke QRIS</button></section>
 
 <footer>Jarak dihitung dari titik GPS, jadi hanya perkiraan. Tidak terafiliasi dengan Google.<br>Peta: <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Nama tempat: <a href="https://www.geonames.org">GeoNames</a>, CC BY 4.0.</footer>
-</main><script src="mp4-muxer.js"></script><script src="app.js?v=8"></script></body></html>
+</main><script src="mp4-muxer.js"></script><script src="app.js?v=9"></script></body></html>
