@@ -251,9 +251,9 @@ let judulAsli=true;const isiJudul=()=>{if(judulAsli)$('judul').value='Perjalanan
 $('tahun').onchange=isiJudul;$('judul').oninput=()=>judulAsli=false;
 $('berkas').onchange=async e=>{const b=e.target.files[0];e.target.value='';if(!b)return;
   pesan('salah2','');$('pilih').classList.add('sibuk');$('pilihteks').textContent='Membaca file…';await tunggu(60);
-  try{let d;try{d=JSON.parse(await b.text())}catch(x){throw Error(b.size>12e7?'besar':'json')}
+  try{let d;if(!b.size)throw Error('nol');try{d=JSON.parse(await b.text())}catch(x){throw Error(b.size>12e7?'besar':'json')}
     semua=bacaTimeline(d);d=null;isContoh=false;if(semua.length<2)throw Error('kosong');siapkanTahun()}
-  catch(x){pesan('salah2',{json:'File ini bukan file Timeline. Pilih file yang namanya Timeline.json atau location-history.json.',besar:'File ini terlalu besar untuk memori HP ini. Coba buka halaman ini di laptop.'}[x.message]||'Belum ada perjalanan di file ini. Kemungkinan Linimasa di Google Maps belum pernah dinyalakan.')}
+  catch(x){pesan('salah2',{nol:'File ini masih kosong (0 B) karena ekspornya belum selesai. Ulangi Ekspor data Linimasa, lalu tunggu di halaman itu sampai selesai.',json:'File ini tidak bisa dibaca. Kalau namanya Linimasa.json atau Timeline.json, ekspornya mungkin terputus. Ulangi ekspornya, lalu pilih file yang baru.',besar:'File ini terlalu besar untuk memori HP ini. Coba buka halaman ini di laptop.'}[x.message]||'Belum ada perjalanan di file ini. Kemungkinan Linimasa di Google Maps belum pernah dinyalakan.')}
   $('pilih').classList.remove('sibuk');$('pilihteks').textContent='Pilih file'};
 document.querySelectorAll('[data-contoh]').forEach(b=>b.onclick=()=>{semua=contoh();isContoh=true;siapkanTahun()});
 $('buat').onclick=async()=>{
