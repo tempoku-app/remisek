@@ -20,24 +20,50 @@ function titik(v){
     return titik(v.latLng||v.point||v.placeLocation)}
   const m=String(v).match(/-?\d+(?:\.\d+)?/g);if(!m||m.length<2)return null;
   const a=+m[0],b=+m[1];return Math.abs(a)<=90&&Math.abs(b)<=180?[a,b]:null}
-function bacaTimeline(d){
-  const P=[];const tambah=(v,t)=>{const p=titik(v);t=typeof t==='number'?t:Date.parse(t);if(p&&t&&(p[0]||p[1]))P.push({lat:p[0],lon:p[1],t})};
-  const seg=Array.isArray(d)?d:d.semanticSegments;
-  if(Array.isArray(seg))for(const s of seg){
-    if(!s)continue;const t0=Date.parse(s.startTime);
+// Dibaca sepotong-sepotong: hanya catatan perjalanan yang diurai satu per satu, bagian lain (rawSignals dll.) dilewati,
+// jadi file ratusan MB tidak memenuhi memori HP.
+function pengumpul(){
+  const P=[],L=[];let D=P;const tambah=(v,t)=>{const p=titik(v);t=typeof t==='number'?t:Date.parse(t);if(p&&t&&(p[0]||p[1]))D.push({lat:p[0],lon:p[1],t})};
+  const seg=s=>{
+    const t0=Date.parse(s.startTime);
     if(s.timelinePath)for(const q of s.timelinePath)
       tambah(q.point,q.time||t0+(+q.durationMinutesOffsetFromStartTime||0)*6e4);
     if(s.activity){tambah(s.activity.start,s.startTime);tambah(s.activity.end,s.endTime)}
-    if(s.visit){const l=s.visit.topCandidate&&s.visit.topCandidate.placeLocation;tambah(l,s.startTime);tambah(l,s.endTime)}
-  }
-  if(Array.isArray(d.timelineObjects))for(const o of d.timelineObjects){
-    const a=o.activitySegment,v=o.placeVisit;
+    if(s.visit){const l=s.visit.topCandidate&&s.visit.topCandidate.placeLocation;tambah(l,s.startTime);tambah(l,s.endTime)}};
+  const obj=o=>{const a=o.activitySegment,v=o.placeVisit;
     if(a&&a.duration){tambah(a.startLocation,a.duration.startTimestamp);
       const w=(a.simplifiedRawPath&&a.simplifiedRawPath.points)||[];for(const q of w)tambah({latitudeE7:q.latE7,longitudeE7:q.lngE7},q.timestamp);
       tambah(a.endLocation,a.duration.endTimestamp)}
-    if(v&&v.duration){tambah(v.location,v.duration.startTimestamp);tambah(v.location,v.duration.endTimestamp)}}
-  if(!P.length&&Array.isArray(d.locations))for(const l of d.locations)tambah(l,l.timestamp||+l.timestampMs);
-  return P.sort((a,b)=>a.t-b.t)}
+    if(v&&v.duration){tambah(v.location,v.duration.startTimestamp);tambah(v.location,v.duration.endTimestamp)}};
+  // Records.json bisa berisi jutaan titik: titik yang diam di tempat (di bawah 30 m) tidak disimpan
+  const loc=l=>{D=L;const n=L.length;tambah(l,l.timestamp||+l.timestampMs);D=P;if(L.length>n&&n&&jarak(L[n-1],L[n])<.03)L.pop()};
+  return{jenis:{'':seg,semanticSegments:seg,timelineObjects:obj,locations:loc},hasil:()=>(P.length?P:L).sort((a,b)=>a.t-b.t)}}
+async function bacaTimeline(b,lapor){
+  const K=pengumpul(),dek=new TextDecoder(),UK=4<<20;
+  let dlm=0,str=false,esc=false,akar=0,kunci='',ks=-1,ksisa=null,fn=null,dArr=0,mulai=-1,sisa=[];
+  for(let o=0;o<b.size;o+=UK){
+    const u=new Uint8Array(await b.slice(o,o+UK).arrayBuffer()),n=u.length;
+    if(mulai>=0)mulai=0;if(ks>=0)ks=0;
+    for(let i=0;i<n;i++){const c=u[i];
+      if(str){if(esc)esc=false;else if(c===92)esc=true;else if(c===34){str=false;
+          if(ks>=0){kunci=(ksisa||'')+dek.decode(u.subarray(ks,i));ks=-1;ksisa=null}}
+        continue}
+      if(c===34){str=true;if(dlm===1&&akar===123)ks=i+1}
+      else if(c===123||c===91){
+        if(!dlm){if(akar)throw Error('json');akar=c;if(c===91){fn=K.jenis[''];dArr=1}}
+        else if(c===91&&dlm===1&&akar===123){fn=Object.hasOwn(K.jenis,kunci)&&kunci?K.jenis[kunci]:null;dArr=2}
+        else if(c===123&&fn&&dlm===dArr){mulai=i;sisa=[]}
+        dlm++}
+      else if(c===125||c===93){dlm--;if(dlm<0)throw Error('json');
+        if(c===125&&mulai>=0&&dlm===dArr){let t=u.subarray(mulai,i+1);
+          if(sisa.length){sisa.push(t);t=new Uint8Array(await new Blob(sisa).arrayBuffer());sisa=[]}
+          mulai=-1;fn(JSON.parse(dek.decode(t)))}
+        else if(c===93&&dlm===dArr-1)fn=null}
+      else if(!dlm&&!akar&&c>32&&c<128)throw Error('json')}
+    if(mulai>=0)sisa.push(u.slice(mulai));if(ks>=0)ksisa=(ksisa||'')+dek.decode(u.subarray(ks));
+    lapor(Math.min(1,(o+n)/b.size))}
+  if(dlm||str||!akar)throw Error('json');
+  return K.hasil()}
 
 function susunTrip(semua,tahun){
   const S=semua.filter(p=>new Date(p.t).getFullYear()===tahun);
@@ -251,8 +277,8 @@ let judulAsli=true;const isiJudul=()=>{if(judulAsli)$('judul').value='Perjalanan
 $('tahun').onchange=isiJudul;$('judul').oninput=()=>judulAsli=false;
 $('berkas').onchange=async e=>{const b=e.target.files[0];e.target.value='';if(!b)return;
   pesan('salah2','');$('pilih').classList.add('sibuk');$('pilihteks').textContent='Membaca file…';await tunggu(60);
-  try{let d;if(!b.size)throw Error('nol');try{d=JSON.parse(await b.text())}catch(x){throw Error(b.size>12e7?'besar':'json')}
-    semua=bacaTimeline(d);d=null;isContoh=false;if(semua.length<2)throw Error('kosong');siapkanTahun()}
+  try{let d;if(!b.size)throw Error('nol');try{d=await bacaTimeline(b,a=>{$('pilihteks').textContent='Membaca file… '+Math.round(a*100)+'%'})}catch(x){console.error(x);throw Error(x instanceof RangeError?'besar':'json')}
+    semua=d;isContoh=false;if(semua.length<2)throw Error('kosong');siapkanTahun()}
   catch(x){pesan('salah2',{nol:'File ini masih kosong (0 B) karena ekspornya belum selesai. Ulangi Ekspor data Linimasa, lalu tunggu di halaman itu sampai selesai.',json:'File ini tidak bisa dibaca. Kalau namanya Linimasa.json atau Timeline.json, ekspornya mungkin terputus. Ulangi ekspornya, lalu pilih file yang baru.',besar:'File ini terlalu besar untuk memori HP ini. Coba buka halaman ini di laptop.'}[x.message]||'Belum ada perjalanan di file ini. Kemungkinan Linimasa di Google Maps belum pernah dinyalakan.')}
   $('pilih').classList.remove('sibuk');$('pilihteks').textContent='Pilih file'};
 document.querySelectorAll('[data-contoh]').forEach(b=>b.onclick=()=>{semua=contoh();isContoh=true;siapkanTahun()});
