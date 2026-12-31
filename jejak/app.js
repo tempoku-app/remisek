@@ -240,6 +240,8 @@ function ke(n){if(n===3){$('atur').hidden=false;$('proses').hidden=true}document
   $('atas').hidden=n>2;if(n>2)demoJalan=false;scrollTo(0,0);const h=document.querySelector('#l'+n+' h2');if(h)h.focus({preventScroll:true})}
 const pesan=(id,s)=>{$(id).textContent=s;$(id).hidden=!s};
 document.querySelectorAll('[data-ke]').forEach(b=>b.onclick=()=>{kerja++;$('buat').disabled=false;ke(+b.dataset.ke)});
+document.querySelectorAll('[data-hp]').forEach(b=>b.onclick=()=>pilihHp(b.dataset.hp));
+function pilihHp(h){document.querySelectorAll('[data-hp]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hp===h));$('android').hidden=h!=='android';$('iphone').hidden=h!=='iphone'}
 function siapkanTahun(){
   const y={};for(const p of semua){const t=new Date(p.t).getFullYear();y[t]=(y[t]||0)+1}
   const th=Object.keys(y).map(Number).sort((a,b)=>b-a);
@@ -277,6 +279,7 @@ $('simpan').onclick=()=>{const a=document.createElement('a'),x=video.type.includ
 $('bagi').onclick=async()=>{const x=video.type.includes('webm')?'webm':'mp4';try{await navigator.share({files:[new File([video],'jejak-'+$('tahun').value+'.'+x,{type:video.type})]})}catch(e){}};
 try{if(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.mp4',{type:'video/mp4'})]}))$('bagi').hidden=false}catch(e){}
 const ua=navigator.userAgent;
+pilihHp(/iPhone|iPad|iPod/.test(ua)?'iphone':'android');
 if(/TikTok|musical_ly|BytedanceWebview|trill|Instagram|FBAN|FBAV|Threads|Barcelona/i.test(ua))$('dalamapp').hidden=false;
 $('salin').onclick=async()=>{try{await navigator.clipboard.writeText('https://remisek.my.id/jejak');$('salin').textContent='Tersalin'}catch(e){$('salin').textContent='remisek.my.id/jejak'}};
 demo();
