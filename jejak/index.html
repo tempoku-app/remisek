@@ -30,12 +30,13 @@ ol.cara li::before{content:counter(c);position:absolute;left:0;top:9px;font-weig
 .hp{display:flex;gap:8px;margin:14px 0 0}
 button,.tombol{font:700 17px/1.2 Overpass,system-ui,sans-serif;min-height:50px;border-radius:12px;border:3px solid #fff;background:transparent;color:#fff;padding:13px 18px 10px;cursor:pointer;text-align:center;text-decoration:none}
 .hp button{flex:1}.hp button[aria-pressed=true]{background:#fff;color:var(--rambu)}
-.utama{display:block;width:100%;background:var(--kuning);color:var(--tinta);border-color:var(--kuning);font-size:19px;font-weight:900;min-height:58px;margin:18px 0 10px}
+.utama{display:flex;align-items:center;justify-content:center;width:100%;background:var(--kuning);color:var(--tinta);border-color:var(--kuning);font-size:19px;font-weight:900;min-height:58px;margin:18px 0 10px}
 .utama:disabled{opacity:.6}.kedua{display:block;width:100%;margin:0 0 10px}
 .tautan{border:0;padding:10px 0;min-height:44px;text-decoration:underline;text-underline-offset:4px;font-weight:400;color:var(--lembut)}
 button:active,.tombol:active{transform:translateY(1px)}
 :focus-visible{outline:3px solid var(--kuning);outline-offset:3px}
 #berkas{position:absolute;opacity:0;width:1px;height:1px}#berkas:focus-visible+label{outline:3px solid #fff;outline-offset:3px}#pilih{position:relative}
+details{border-top:1px solid #3f8370}details p{padding-bottom:4px}summary{padding:13px 0 11px;font-weight:700;cursor:pointer}
 .sibuk{opacity:.7;pointer-events:none}
 .salah{background:#fff;color:#8c1414;border-radius:12px;padding:12px 16px;font-weight:700}
 label.isian{display:block;font-weight:700;margin:14px 0 6px}
@@ -52,20 +53,22 @@ footer{border-top:1px solid #3f8370;margin-top:34px;padding-top:16px;font-size:1
 <div id="dalamapp" hidden><b>Buka di Chrome dulu.</b> Browser bawaan aplikasi ini sering gagal menyimpan video. Salin alamatnya, lalu tempel di Chrome.<button id="salin">Salin alamat</button></div>
 <ol id="rel" aria-label="Langkah"><li class="kini" aria-current="step">Ekspor</li><li>Pilih file</li><li>Buat</li><li>Lihat</li><li>Download</li></ol>
 
-<section class="langkah" id="l1"><h2 tabindex="-1">Ambil data perjalananmu</h2>
-<p>Google Maps sudah mencatat rutemu kalau Timeline-nya menyala. Simpan catatan itu jadi file.</p>
+<section class="langkah" id="l1"><h2 tabindex="-1">Buat file perjalananmu dulu</h2>
+<p>File ini belum ada di HP-mu. Kamu membuatnya sendiri dari catatan <b>Linimasa</b> (Timeline) Google Maps, lewat menu di bawah.</p>
 <div class="hp" role="group" aria-label="Jenis HP"><button data-hp="android" aria-pressed="true">Android</button><button data-hp="iphone" aria-pressed="false">iPhone</button></div>
-<div class="papan" id="android"><ol class="cara"><li>Buka <b>Setelan</b> HP, bukan Google Maps</li><li>Pilih <b>Lokasi</b>, lalu <b>Layanan lokasi</b></li><li>Pilih <b>Timeline</b> (Linimasa)</li><li>Tekan <b>Ekspor data Timeline</b>, lalu simpan di folder Download</li></ol></div>
-<div class="papan" id="iphone" hidden><ol class="cara"><li>Buka <b>Google Maps</b>, tekan foto profil</li><li>Pilih <b>Setelan</b></li><li>Buka <b>Konten pribadi</b> atau <b>Lokasi &amp; privasi</b></li><li>Tekan <b>Ekspor data Timeline</b>, lalu <b>Simpan ke File</b></li></ol></div>
-<p class="kecil">Nama menu bisa sedikit berbeda di tiap HP. Kalau tidak ketemu, cari “Timeline” di kolom pencarian Setelan.</p>
-<button class="utama" data-ke="2">File sudah kusimpan</button></section>
+<div class="papan" id="android"><ol class="cara"><li>Keluar dari halaman ini, buka <b>Setelan</b> HP (ikon roda gigi)</li><li>Pilih <b>Lokasi</b></li><li>Pilih <b>Layanan lokasi</b></li><li>Pilih <b>Linimasa</b> (Timeline)</li><li>Tekan <b>Ekspor data Linimasa</b>, lalu <b>Lanjutkan</b></li><li>Pilih folder <b>Download</b>, tekan <b>Simpan</b></li><li>Kembali ke halaman ini</li></ol></div>
+<div class="papan" id="iphone" hidden><ol class="cara"><li>Buka aplikasi <b>Google Maps</b>, tekan foto profil</li><li>Pilih <b>Setelan</b></li><li>Buka <b>Konten pribadi</b> atau <b>Lokasi &amp; privasi</b></li><li>Tekan <b>Ekspor data Linimasa</b> (Timeline)</li><li>Pilih <b>Simpan ke File</b></li><li>Kembali ke halaman ini</li></ol></div>
+<details><summary>Menunya tidak ketemu</summary><p>Nama menu bisa sedikit berbeda di tiap HP. Ketik “Linimasa” atau “Lokasi” di kolom pencarian Setelan.</p></details>
+<details><summary>Linimasa-ku kosong atau mati</summary><p>Cek di Google Maps: tekan foto profil, lalu <b>Linimasa Anda</b>. Kalau kosong, perjalananmu tidak tercatat dan videonya tidak bisa dibuat. Kalau kamu pernah ganti HP, tekan ikon awan di sana untuk mengimpor cadangan.</p></details>
+<button class="utama" data-ke="2">File sudah kusimpan</button><button class="kedua" data-contoh>Coba pakai data contoh</button></section>
 
-<section class="langkah" id="l2" hidden><h2 tabindex="-1">Pilih file Timeline</h2>
-<p>Cari file bernama <b>Timeline.json</b> atau <b>location-history.json</b> di folder Download.</p>
-<input type="file" id="berkas"><label class="tombol utama" id="pilih" for="berkas"><span id="pilihteks">Pilih file Timeline</span></label>
+<section class="langkah" id="l2" hidden><h2 tabindex="-1">Pilih file yang tadi kamu simpan</h2>
+<p>Namanya <b>Timeline.json</b> di Android, atau <b>location-history.json</b> di iPhone. Biasanya ada di folder Download.</p>
+<input type="file" id="berkas"><label class="tombol utama" id="pilih" for="berkas"><span id="pilihteks">Pilih file</span></label>
+<button class="kedua" data-ke="1">Belum punya file? Lihat caranya</button>
 <p class="salah" id="salah2" role="alert" hidden></p>
 <p class="kecil">File ini dibaca di HP-mu saja dan tidak dikirim ke kami. Yang diambil dari internet hanya gambar peta di daerah yang kamu lewati.</p>
-<button class="kedua" id="contoh">Coba pakai data contoh</button><button class="tautan" data-ke="1">Kembali ke cara ekspor</button></section>
+<button class="tautan" data-contoh>Coba pakai data contoh</button></section>
 
 <section class="langkah" id="l3" hidden>
 <div id="atur"><h2 tabindex="-1">Atur videomu</h2>
@@ -89,4 +92,4 @@ footer{border-top:1px solid #3f8370;margin-top:34px;padding-top:16px;font-size:1
 <button class="tautan" data-ke="4">Lihat video lagi</button></section>
 
 <footer>Jarak dihitung dari titik GPS, jadi hanya perkiraan. Tidak terafiliasi dengan Google.<br>Peta: <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Nama tempat: <a href="https://www.geonames.org">GeoNames</a>, CC BY 4.0.</footer>
-</main><script src="mp4-muxer.js"></script><script src="app.js?v=1"></script></body></html>
+</main><script src="mp4-muxer.js"></script><script src="app.js?v=2"></script></body></html>
