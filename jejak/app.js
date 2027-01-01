@@ -299,13 +299,28 @@ async function demo(){
     (function putar(w){if(!demoJalan)return;if(w-l>32&&!document.hidden){l=w;gambar(g,R,f);if(++f>=R.N){f=0;R.alfa.clear()}}requestAnimationFrame(putar)})(0)
   }catch(e){/* cuplikan gagal tidak menghalangi alat */}}
 
+/* ---------- Penghitung pemakaian ---------- */
+// Hanya menambah angka per langkah, sekali per HP per hari. Tidak mengirim file, lokasi, atau identitas.
+// Kunci ini memang kunci publik; yang bisa dilakukannya di tabel penghitung hanya menambah 1. Buka dengan ?cek=1 supaya tidak ikut terhitung.
+let sudahCatat=null;
+function catat(l){try{
+  if(location.hostname!=='remisek.my.id'||/[?&]cek=/.test(location.search))return;
+  const h=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jakarta'});
+  if(!sudahCatat){try{sudahCatat=JSON.parse(localStorage.getItem('jejak-catat'))}catch(e){}}
+  if(!sudahCatat||sudahCatat.h!==h||!Array.isArray(sudahCatat.l))sudahCatat={h,l:[]};
+  if(sudahCatat.l.includes(l))return;sudahCatat.l.push(l);
+  try{localStorage.setItem('jejak-catat',JSON.stringify(sudahCatat))}catch(e){}
+  fetch('https://pxuyqlhglajtbinejint.supabase.co/rest/v1/rpc/jejak_catat',{method:'POST',keepalive:true,credentials:'omit',
+    headers:{apikey:'sb_publishable_G62RTNn94UXw3TpJRHH2wQ_PUN6GMjG','Content-Type':'application/json'},body:JSON.stringify({p_langkah:l})}).catch(()=>{})
+}catch(e){/* penghitung tidak boleh mengganggu alat */}}
+
 /* ---------- Langkah-langkah ---------- */
 let semua=null,video=null,urlVideo=null,isContoh=false,bangun=null;
 function ke(n){if(n===3){$('atur').hidden=false;$('proses').hidden=true}document.querySelectorAll('.langkah').forEach(e=>e.hidden=e.id!=='l'+n);
   [...$('rel').children].forEach((e,i)=>{e.className=i+1<n?'lewat':i+1===n?'kini':'';i+1===n?e.setAttribute('aria-current','step'):e.removeAttribute('aria-current')});
   $('atas').hidden=n>2;if(n>2)demoJalan=false;scrollTo(0,0);const h=document.querySelector('#l'+n+' h2');if(h)h.focus({preventScroll:true})}
 const pesan=(id,s)=>{$(id).textContent=s;$(id).hidden=!s};
-document.querySelectorAll('[data-ke]').forEach(b=>b.onclick=()=>{kerja++;$('buat').disabled=false;ke(+b.dataset.ke)});
+document.querySelectorAll('[data-ke]').forEach(b=>b.onclick=()=>{kerja++;$('buat').disabled=false;ke(+b.dataset.ke);if(b.dataset.ke==='6'&&!isContoh)catat('sudah_bayar')});
 document.querySelectorAll('[data-hp]').forEach(b=>b.onclick=()=>pilihHp(b.dataset.hp));
 function pilihHp(h){document.querySelectorAll('[data-hp]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hp===h));$('android').hidden=h!=='android';$('iphone').hidden=h!=='iphone'}
 function siapkanTahun(){
@@ -316,13 +331,13 @@ function siapkanTahun(){
 let judulAsli=true;const isiJudul=()=>{if(judulAsli)$('judul').value='Perjalanan '+$('tahun').value};
 $('tahun').onchange=isiJudul;$('judul').oninput=()=>judulAsli=false;
 $('berkas').onchange=async e=>{const b=e.target.files[0];e.target.value='';if(!b)return;
-  pesan('salah2','');$('nol').open=false;$('pilih').classList.add('sibuk');$('pilihteks').textContent='Membaca file…';await tunggu(60);
+  pesan('salah2','');$('nol').open=false;catat('pilih_file');$('pilih').classList.add('sibuk');$('pilihteks').textContent='Membaca file…';await tunggu(60);
   try{let d;if(!b.size)throw Error('nol');try{d=await bacaTimeline(b,a=>{$('pilihteks').textContent='Membaca file… '+Math.round(a*100)+'%'})}catch(x){console.error(x);throw Error(x instanceof RangeError?'besar':'json')}
     semua=d;isContoh=false;if(semua.length<2)throw Error('kosong');siapkanTahun()}
-  catch(x){pesan('salah2',{nol:'File ini masih kosong (0 MB), jadi belum bisa dibuat video. Ikuti langkah di bawah ini, lalu pilih filenya lagi.',json:'File ini tidak bisa dibaca. Kalau namanya Linimasa.json atau Timeline.json, ekspornya mungkin terputus. Ulangi ekspornya, lalu pilih file yang baru.',besar:'File ini terlalu besar untuk memori HP ini. Coba buka halaman ini di laptop.'}[x.message]||'Belum ada perjalanan di file ini. Kemungkinan Linimasa di Google Maps belum pernah dinyalakan.');
+  catch(x){catat(x.message==='nol'?'file_nol':'file_gagal');pesan('salah2',{nol:'File ini masih kosong (0 MB), jadi belum bisa dibuat video. Ikuti langkah di bawah ini, lalu pilih filenya lagi.',json:'File ini tidak bisa dibaca. Kalau namanya Linimasa.json atau Timeline.json, ekspornya mungkin terputus. Ulangi ekspornya, lalu pilih file yang baru.',besar:'File ini terlalu besar untuk memori HP ini. Coba buka halaman ini di laptop.'}[x.message]||'Belum ada perjalanan di file ini. Kemungkinan Linimasa di Google Maps belum pernah dinyalakan.');
     if(x.message==='nol'){$('nol').open=true;$('salah2').scrollIntoView({behavior:'smooth',block:'start'})}}
   $('pilih').classList.remove('sibuk');$('pilihteks').textContent='Pilih file'};
-document.querySelectorAll('[data-contoh]').forEach(b=>b.onclick=()=>{semua=contoh();isContoh=true;siapkanTahun()});
+document.querySelectorAll('[data-contoh]').forEach(b=>b.onclick=()=>{semua=contoh();isContoh=true;catat('contoh');siapkanTahun()});
 $('buat').onclick=async()=>{
   pesan('salah3','');const id=++kerja;$('buat').disabled=true;
   const lapor=(a,s)=>{if(id!==kerja)return;$('isi').style.transform='scaleX('+a+')';$('persen').textContent=Math.round(a*100)+'%';if(s)$('status').textContent=s};
@@ -337,18 +352,19 @@ $('buat').onclick=async()=>{
     video=await rekam(R,$('kanvas'),a=>lapor(.3+a*.7),id);
     if(urlVideo)URL.revokeObjectURL(urlVideo);urlVideo=URL.createObjectURL(video);
     $('hasil').src=urlVideo;$('ringkas').textContent=km(R.total)+' km, '+R.rk.jumlah+' perjalanan, '+R.lewat.size+' tempat.';
-    ke(4)
-  }catch(x){if(x.message!=='batal'&&id===kerja){console.error(x);$('atur').hidden=false;$('proses').hidden=true;
+    ke(4);if(!isContoh)catat('video_jadi')
+  }catch(x){if(x.message!=='batal'&&id===kerja){console.error(x);if(!isContoh)catat('video_gagal');$('atur').hidden=false;$('proses').hidden=true;
     pesan('salah3',{kosong:'Tidak ada perjalanan lebih dari 1 km di tahun itu. Coba pilih tahun lain.',peta:'Peta satelit gagal dimuat. Cek internetmu, lalu tekan Buat video lagi.',peramban:'Browser ini belum bisa membuat video. Buka halaman ini di Chrome.'}[x.message]||'Video gagal dibuat di HP ini. Tutup aplikasi lain, lalu tekan Buat video lagi.')}}
   if(id===kerja)$('buat').disabled=false;if(bangun){bangun.release().catch(()=>{});bangun=null}};
 $('hasil').oncontextmenu=e=>e.preventDefault();
-$('lanjut').onclick=()=>{$('sudah').hidden=true;$('hasil').pause();ke(5)};
-$('simpan').onclick=()=>{const a=document.createElement('a'),x=video.type.includes('webm')?'webm':'mp4';a.href=urlVideo;a.download='jejak-'+$('tahun').value+'.'+x;document.body.append(a);a.click();a.remove();$('sudah').hidden=false;$('sudah').scrollIntoView({behavior:'smooth',block:'nearest'})};
-$('bagi').onclick=async()=>{const x=video.type.includes('webm')?'webm':'mp4';try{await navigator.share({files:[new File([video],'jejak-'+$('tahun').value+'.'+x,{type:video.type})]})}catch(e){}};
+$('lanjut').onclick=()=>{$('sudah').hidden=true;$('hasil').pause();ke(5);if(!isContoh)catat('qris')};
+$('simpan').onclick=()=>{if(!isContoh)catat('download');const a=document.createElement('a'),x=video.type.includes('webm')?'webm':'mp4';a.href=urlVideo;a.download='jejak-'+$('tahun').value+'.'+x;document.body.append(a);a.click();a.remove();$('sudah').hidden=false;$('sudah').scrollIntoView({behavior:'smooth',block:'nearest'})};
+$('bagi').onclick=async()=>{const x=video.type.includes('webm')?'webm':'mp4';try{await navigator.share({files:[new File([video],'jejak-'+$('tahun').value+'.'+x,{type:video.type})]});if(!isContoh)catat('download')}catch(e){}};
 try{if(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.mp4',{type:'video/mp4'})]}))$('bagi').hidden=false}catch(e){}
 {const c=$('nol').cloneNode(true);c.removeAttribute('id');document.querySelector('#l1 details').before(c)} // panduan yang sama di langkah 1
 const ua=navigator.userAgent;
 pilihHp(/iPhone|iPad|iPod/.test(ua)?'iphone':'android');
-if(/TikTok|musical_ly|BytedanceWebview|trill|Instagram|FBAN|FBAV|Threads|Barcelona/i.test(ua))$('dalamapp').hidden=false;
+if(/TikTok|musical_ly|BytedanceWebview|trill|Instagram|FBAN|FBAV|Threads|Barcelona/i.test(ua)){$('dalamapp').hidden=false;catat('buka_dalam_app')}
 $('salin').onclick=async()=>{try{await navigator.clipboard.writeText('https://remisek.my.id/jejak');$('salin').textContent='Tersalin'}catch(e){$('salin').textContent='remisek.my.id/jejak'}};
 demo();
+catat('buka');
