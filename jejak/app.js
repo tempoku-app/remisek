@@ -215,7 +215,7 @@ function gambar(g,R,f){
   g.globalAlpha=1;
   const teks=(s,x,y,font,al,warna,garis)=>{g.font=font;g.textAlign=al;g.lineJoin='round';g.lineWidth=garis||6;g.strokeStyle='rgba(0,14,14,.62)';g.strokeText(s,x,y);g.fillStyle=warna||'#fff';g.fillText(s,x,y)};
   // nama tempat
-  const kotak=[[60,110,660,325],[0,H-300,W,H]];if(!selesai)kotak.push([hx-14,hy-14,hx+14,hy+14]);
+  const kotak=[[60,110,660,325],[0,H-70,W,H]];if(!selesai)kotak.push([hx-14,hy-14,hx+14,hy+14]);
   if(selesai&&R.rk)kotak.push([0,R.rk.atas-14,W,H]);
   if(R.opsi.polos)kotak.length=0;
   let jml=0;
@@ -247,9 +247,9 @@ function gambar(g,R,f){
       const ket=b.ket?', '+b.ket:'';g.font=F(700,23);let n=b.nama;while(n.length>4&&g.measureText(n+ket).width>622-lk-14-86)n=n.slice(0,-2).trimEnd()+'\u2026';
       teks(n+ket,86,y,F(700,23),'left','#fff',5)})}
   g.globalAlpha=1;
-  teks('Bikin punyamu: remisek.my.id/jejak',W/2,H-262,F(700,22),'center','#fff',4);
-  teks('Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH',W/2,H-232,F(400,15),'center','#fff',3);
-  teks('(Contains modified Copernicus Sentinel data 2016 & 2017), GeoNames',W/2,H-212,F(400,15),'center','#fff',3);
+  teks('remisek.my.id/jejak',W/2,H-45,F(700,17),'center','#fff',3);
+  teks('Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH',W/2,H-27,F(400,12),'center','#fff',2);
+  teks('(Contains modified Copernicus Sentinel data 2016 & 2017), GeoNames',W/2,H-12,F(400,12),'center','#fff',2);
 }
 
 /* ---------- Membuat MP4 ---------- */
