@@ -37,9 +37,13 @@ function pengumpul(){
     if(v&&v.duration){tambah(v.location,v.duration.startTimestamp);tambah(v.location,v.duration.endTimestamp)}};
   // Records.json bisa berisi jutaan titik: titik yang diam di tempat (di bawah 30 m) tidak disimpan
   const loc=l=>{D=L;const n=L.length;tambah(l,l.timestamp||+l.timestampMs);D=P;if(L.length>n&&n&&jarak(L[n-1],L[n])<.03)L.pop()};
-  return{jenis:{'':seg,semanticSegments:seg,timelineObjects:obj,locations:loc},hasil:()=>(P.length?P:L).sort((a,b)=>a.t-b.t)}}
-async function bacaTimeline(b,lapor){
-  const K=pengumpul(),dek=new TextDecoder(),UK=4<<20;
+  const raw=o=>{const p=o.position;if(p)tambah(p.LatLng||p.latLng,p.timestamp)};
+  return{jenis:{'':seg,semanticSegments:seg,timelineObjects:obj,locations:loc},mentah:{rawSignals:raw},hasil:()=>(P.length?P:L).sort((a,b)=>a.t-b.t)}}
+// Kalau catatan perjalanannya kosong, dipakai titik GPS mentah (rawSignals) yang ada di file yang sama.
+async function bacaTimeline(b,lapor){const P=await bacaJson(b,lapor,false);if(P.length>1||!P.adaMentah)return P;
+  const M=await bacaJson(b,lapor,true).catch(()=>[]);return M.length>P.length?M:P}
+async function bacaJson(b,lapor,mentah){
+  const K=pengumpul(),JN=mentah?K.mentah:K.jenis;let dikenal=false,utuh=false,adaMentah=false;const dek=new TextDecoder(),UK=4<<20;
   let dlm=0,str=false,esc=false,akar=0,kunci='',ks=-1,ksisa=null,fn=null,dArr=0,mulai=-1,sisa=[];
   for(let o=0;o<b.size;o+=UK){
     const u=new Uint8Array(await b.slice(o,o+UK).arrayBuffer()),n=u.length;
@@ -50,20 +54,24 @@ async function bacaTimeline(b,lapor){
         continue}
       if(c===34){str=true;if(dlm===1&&akar===123)ks=i+1}
       else if(c===123||c===91){
-        if(!dlm){if(akar)throw Error('json');akar=c;if(c===91){fn=K.jenis[''];dArr=1}}
-        else if(c===91&&dlm===1&&akar===123){fn=Object.hasOwn(K.jenis,kunci)&&kunci?K.jenis[kunci]:null;dArr=2}
+        if(!dlm){if(akar)throw Error('asing');akar=c;if(c===91){fn=JN['']||null;dArr=1;dikenal=true}}
+        else if(c===91&&dlm===1&&akar===123){fn=kunci&&Object.prototype.hasOwnProperty.call(JN,kunci)?JN[kunci]:null;dArr=2;if(fn)dikenal=true;if(kunci==='rawSignals')adaMentah=true}
         else if(c===123&&fn&&dlm===dArr){mulai=i;sisa=[]}
         dlm++}
-      else if(c===125||c===93){dlm--;if(dlm<0)throw Error('json');
+      else if(c===125||c===93){dlm--;if(dlm<0)throw Error('putus');
         if(c===125&&mulai>=0&&dlm===dArr){let t=u.subarray(mulai,i+1);
           if(sisa.length){sisa.push(t);t=new Uint8Array(await new Blob(sisa).arrayBuffer());sisa=[]}
           mulai=-1;fn(JSON.parse(dek.decode(t)))}
-        else if(c===93&&dlm===dArr-1)fn=null}
-      else if(!dlm&&!akar&&c>32&&c<128)throw Error('json')}
+        else if(c===93&&dlm===dArr-1){if(fn)utuh=true;fn=null}}
+      else if(!dlm&&!akar&&c>32&&c!==239&&c!==187&&c!==191)throw Error('bukan')}
     if(mulai>=0)sisa.push(u.slice(mulai));if(ks>=0)ksisa=(ksisa||'')+dek.decode(u.subarray(ks));
     lapor(Math.min(1,(o+n)/b.size))}
-  if(dlm||str||!akar)throw Error('json');
-  return K.hasil()}
+  if(!akar)throw Error('bukan');
+  const P=K.hasil();P.adaMentah=adaMentah;
+  // ekspor terputus masih dipakai kalau bagian perjalanannya sudah lengkap
+  if((dlm||str)&&!(utuh&&P.length>1))throw Error('putus');
+  if(!dikenal&&!adaMentah)throw Error('asing');
+  return P}
 
 function susunTrip(semua,tahun){
   const S=semua.filter(p=>new Date(p.t).getFullYear()===tahun);
@@ -332,9 +340,12 @@ let judulAsli=true;const isiJudul=()=>{if(judulAsli)$('judul').value='Perjalanan
 $('tahun').onchange=isiJudul;$('judul').oninput=()=>judulAsli=false;
 $('berkas').onchange=async e=>{const b=e.target.files[0];e.target.value='';if(!b)return;
   pesan('salah2','');$('nol').open=false;catat('pilih_file');$('pilih').classList.add('sibuk');$('pilihteks').textContent='Membaca file…';await tunggu(60);
-  try{let d;if(!b.size)throw Error('nol');try{d=await bacaTimeline(b,a=>{$('pilihteks').textContent='Membaca file… '+Math.round(a*100)+'%'})}catch(x){console.error(x);throw Error(x instanceof RangeError?'besar':'json')}
+  try{let d;if(!b.size)throw Error('nol');try{d=await bacaTimeline(b,a=>{$('pilihteks').textContent='Membaca file… '+Math.round(a*100)+'%'})}catch(x){console.error(x);throw Error(x instanceof RangeError?'besar':x instanceof SyntaxError?'putus':/^(bukan|asing|putus)$/.test(x.message)?x.message:'baca')}
     semua=d;isContoh=false;if(semua.length<2)throw Error('kosong');siapkanTahun()}
-  catch(x){catat(x.message==='nol'?'file_nol':'file_gagal');pesan('salah2',{nol:'File ini masih kosong (0 MB), jadi belum bisa dibuat video. Ikuti langkah di bawah ini, lalu pilih filenya lagi.',json:'File ini tidak bisa dibaca. Kalau namanya Linimasa.json atau Timeline.json, ekspornya mungkin terputus. Ulangi ekspornya, lalu pilih file yang baru.',besar:'File ini terlalu besar untuk memori HP ini. Coba buka halaman ini di laptop.'}[x.message]||'Belum ada perjalanan di file ini. Kemungkinan Linimasa di Google Maps belum pernah dinyalakan.');
+  catch(x){if(x.message==='nol')catat('file_nol');else{catat('file_gagal');catat('gagal_'+(/^(bukan|asing|putus|besar|baca|kosong)$/.test(x.message)?x.message:'lain'))}pesan('salah2',{nol:'File ini masih kosong (0 MB), jadi belum bisa dibuat video. Ikuti langkah di bawah ini, lalu pilih filenya lagi.',bukan:'Ini bukan file Linimasa. Pilih file yang namanya Linimasa.json atau Timeline.json (iPhone: location-history.json). File yang kamu pilih: '+b.name,
+    asing:'File ini tidak berisi catatan perjalanan. Yang dibutuhkan file hasil tombol Ekspor data Linimasa. File yang kamu pilih: '+b.name,
+    putus:'Ekspor file ini terputus di tengah jalan. Ulangi Ekspor data Linimasa, tunggu sampai selesai, lalu pilih file yang paling baru.',
+    baca:'File ini tidak bisa dibuka. Kalau tersimpan di Google Drive, pindahkan dulu ke folder Download, lalu pilih lagi.',besar:'File ini terlalu besar untuk memori HP ini. Coba buka halaman ini di laptop.'}[x.message]||'Belum ada perjalanan di file ini. Kemungkinan Linimasa di Google Maps belum pernah dinyalakan.');
     if(x.message==='nol'){$('nol').open=true;$('salah2').scrollIntoView({behavior:'smooth',block:'start'})}}
   $('pilih').classList.remove('sibuk');$('pilihteks').textContent='Pilih file'};
 document.querySelectorAll('[data-contoh]').forEach(b=>b.onclick=()=>{semua=contoh();isContoh=true;catat('contoh');siapkanTahun()});
