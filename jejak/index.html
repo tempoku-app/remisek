@@ -89,11 +89,13 @@ footer{border-top:1px solid #3f8370;margin-top:34px;padding-top:16px;font-size:1
 <video id="hasil" controls controlslist="nodownload" disablepictureinpicture playsinline loop muted autoplay></video>
 <button class="utama" id="lanjut">Lanjut</button><button class="tautan" data-ke="3" id="ulang">Ubah judul atau tahun</button></section>
 
-<section class="langkah" id="l5" hidden><h2 tabindex="-1">Sawer minimal Rp5.000 untuk download video</h2>
-<p>Scan QRIS ini, atau simpan gambarnya lalu buka dari galeri di GoPay, DANA, OVO, ShopeePay, atau m-banking.</p>
+<section class="langkah" id="l5" hidden><h2 tabindex="-1" id="judulbayar">Sawer minimal Rp5.000 untuk download video</h2>
+<p id="teksbayar">Scan QRIS ini, atau simpan gambarnya lalu buka dari galeri di GoPay, DANA, OVO, ShopeePay, atau m-banking.</p>
 <div class="qr"><img src="../qris.png" width="780" height="780" alt="Kode QRIS GoPay untuk sawer ke pengembang"></div>
 <a class="tombol kedua" href="../qris.png" download="qris-sawer-jejak.png">Simpan gambar QRIS</a>
-<button class="utama" data-ke="6">Sudah bayar, lanjut download</button><button class="tautan" data-ke="4">Lihat video lagi</button></section>
+<button class="utama" id="sudahbayar">Sudah bayar, lanjut download</button>
+<div id="yakin" hidden><button class="utama" data-ke="6">Sudah, download videoku</button><button class="kedua" id="belum">Belum, aku bayar dulu</button></div>
+<button class="tautan" data-ke="4">Lihat video lagi</button></section>
 
 <section class="langkah" id="l6" hidden><h2 tabindex="-1">Terima kasih! Silakan download videomu</h2>
 <button class="utama" id="simpan">Download video</button><button class="kedua" id="bagi" hidden>Bagikan langsung</button>
@@ -101,4 +103,4 @@ footer{border-top:1px solid #3f8370;margin-top:34px;padding-top:16px;font-size:1
 <button class="tautan" data-ke="5">Kembali ke QRIS</button></section>
 
 <footer>Jarak dihitung dari titik GPS, jadi hanya perkiraan. Tidak terafiliasi dengan Google. Halaman ini menghitung jumlah pemakaian tiap langkah, tanpa identitas, file, atau lokasimu.<br>Peta: <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Nama tempat: <a href="https://www.geonames.org">GeoNames</a>, CC BY 4.0.</footer>
-</main><script src="mp4-muxer.js"></script><script src="app.js?v=11"></script></body></html>
+</main><script src="mp4-muxer.js"></script><script src="app.js?v=12"></script></body></html>

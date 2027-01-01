@@ -320,7 +320,7 @@ function ke(n){if(n===3){$('atur').hidden=false;$('proses').hidden=true}document
   [...$('rel').children].forEach((e,i)=>{e.className=i+1<n?'lewat':i+1===n?'kini':'';i+1===n?e.setAttribute('aria-current','step'):e.removeAttribute('aria-current')});
   $('atas').hidden=n>2;if(n>2)demoJalan=false;scrollTo(0,0);const h=document.querySelector('#l'+n+' h2');if(h)h.focus({preventScroll:true})}
 const pesan=(id,s)=>{$(id).textContent=s;$(id).hidden=!s};
-document.querySelectorAll('[data-ke]').forEach(b=>b.onclick=()=>{kerja++;$('buat').disabled=false;ke(+b.dataset.ke);if(b.dataset.ke==='6'&&!isContoh)catat('sudah_bayar')});
+document.querySelectorAll('[data-ke]').forEach(b=>b.onclick=()=>{kerja++;$('buat').disabled=false;if(b.dataset.ke==='5')tanyaYakin(false);ke(+b.dataset.ke)});
 document.querySelectorAll('[data-hp]').forEach(b=>b.onclick=()=>pilihHp(b.dataset.hp));
 function pilihHp(h){document.querySelectorAll('[data-hp]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.hp===h));$('android').hidden=h!=='android';$('iphone').hidden=h!=='iphone'}
 function siapkanTahun(){
@@ -356,8 +356,15 @@ $('buat').onclick=async()=>{
   }catch(x){if(x.message!=='batal'&&id===kerja){console.error(x);if(!isContoh)catat('video_gagal');$('atur').hidden=false;$('proses').hidden=true;
     pesan('salah3',{kosong:'Tidak ada perjalanan lebih dari 1 km di tahun itu. Coba pilih tahun lain.',peta:'Peta satelit gagal dimuat. Cek internetmu, lalu tekan Buat video lagi.',peramban:'Browser ini belum bisa membuat video. Buka halaman ini di Chrome.'}[x.message]||'Video gagal dibuat di HP ini. Tutup aplikasi lain, lalu tekan Buat video lagi.')}}
   if(id===kerja)$('buat').disabled=false;if(bangun){bangun.release().catch(()=>{});bangun=null}};
+// Sebelum download, ditanya sekali lagi dengan QRIS yang masih tampil
+const teksBayar=[$('judulbayar').textContent,$('teksbayar').textContent];
+function tanyaYakin(y){$('judulbayar').textContent=y?'Yakin sudah kirim sawer???':teksBayar[0];
+  $('teksbayar').textContent=y?'Kalau belum, scan dulu QRIS di bawah ini, minimal Rp5.000. Sawermu membantu alat ini tetap jalan.':teksBayar[1];
+  $('sudahbayar').hidden=y;$('yakin').hidden=!y;if(y||!$('l5').hidden){scrollTo(0,0);$('judulbayar').focus({preventScroll:true})}}
+$('sudahbayar').onclick=()=>{if(!isContoh)catat('sudah_bayar');tanyaYakin(true)};
+$('belum').onclick=()=>tanyaYakin(false);
 $('hasil').oncontextmenu=e=>e.preventDefault();
-$('lanjut').onclick=()=>{$('sudah').hidden=true;$('hasil').pause();ke(5);if(!isContoh)catat('qris')};
+$('lanjut').onclick=()=>{$('sudah').hidden=true;$('hasil').pause();tanyaYakin(false);ke(5);if(!isContoh)catat('qris')};
 $('simpan').onclick=()=>{if(!isContoh)catat('download');const a=document.createElement('a'),x=video.type.includes('webm')?'webm':'mp4';a.href=urlVideo;a.download='jejak-'+$('tahun').value+'.'+x;document.body.append(a);a.click();a.remove();$('sudah').hidden=false;$('sudah').scrollIntoView({behavior:'smooth',block:'nearest'})};
 $('bagi').onclick=async()=>{const x=video.type.includes('webm')?'webm':'mp4';try{await navigator.share({files:[new File([video],'jejak-'+$('tahun').value+'.'+x,{type:video.type})]});if(!isContoh)catat('download')}catch(e){}};
 try{if(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.mp4',{type:'video/mp4'})]}))$('bagi').hidden=false}catch(e){}
