@@ -51,7 +51,7 @@ footer{border-top:1px solid #3f8370;margin-top:34px;padding-top:16px;font-size:1
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body><main>
 <div id="atas"><canvas id="demo" width="720" height="1280" aria-hidden="true"></canvas><h1>Ke mana saja kamu selama 2026?</h1></div>
-<div id="dalamapp" hidden><b>Buka di Chrome dulu.</b> Browser bawaan aplikasi ini sering gagal menyimpan video. Salin alamatnya, lalu tempel di Chrome.<button id="salin">Salin alamat</button></div>
+<div id="dalamapp" hidden><b id="pindah">Buka di Chrome dulu.</b> Browser bawaan aplikasi ini sering gagal menyimpan video. Salin alamatnya, lalu tempel di <span id="pindahke">Chrome</span>.<button id="salin">Salin alamat</button></div>
 <ol id="rel" aria-label="Langkah"><li class="kini" aria-current="step">Ekspor</li><li>File</li><li>Buat</li><li>Lihat</li><li>Bayar</li><li>Unduh</li></ol>
 
 <section class="langkah" id="l1"><h2 tabindex="-1">Buat file perjalananmu dulu</h2>
@@ -98,9 +98,10 @@ footer{border-top:1px solid #3f8370;margin-top:34px;padding-top:16px;font-size:1
 <button class="tautan" id="lihatlagi" data-ke="4">Lihat video lagi</button></section>
 
 <section class="langkah" id="l6" hidden><h2 tabindex="-1">Terima kasih! Silakan download videomu</h2>
+<p id="petunjuksimpan" hidden>Tekan tombol kuning, lalu pilih <b>Simpan Video</b>. Videonya masuk ke aplikasi Foto.</p>
 <button class="utama" id="simpan">Download video</button><button class="kedua" id="bagi" hidden>Bagikan langsung</button>
-<div class="papan" id="sudah" role="status" hidden><b>Video tersimpan di folder Download.</b><br>Buka TikTok atau Instagram, unggah videonya, lalu tambah lagu favoritmu di sana.</div>
+<div class="papan" id="sudah" role="status" hidden></div>
 <button class="tautan" data-ke="5">Kembali ke QRIS</button></section>
 
 <footer>Jarak dihitung dari titik GPS, jadi hanya perkiraan. Tidak terafiliasi dengan Google. Halaman ini menghitung jumlah pemakaian tiap langkah, tanpa identitas, file, atau lokasimu.<br>Peta: <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Nama tempat: <a href="https://www.geonames.org">GeoNames</a>, CC BY 4.0.</footer>
-</main><script src="mp4-muxer.js"></script><script src="app.js?v=14"></script></body></html>
+</main><script src="mp4-muxer.js"></script><script src="app.js?v=15"></script></body></html>

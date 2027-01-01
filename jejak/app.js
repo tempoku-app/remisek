@@ -375,13 +375,25 @@ function tanyaYakin(y){$('judulbayar').textContent=y?'Yakin sudah kirim sawer???
 $('sudahbayar').onclick=()=>{if(!isContoh)catat('sudah_bayar');tanyaYakin(true)};
 $('hasil').oncontextmenu=e=>e.preventDefault();
 $('lanjut').onclick=()=>{$('sudah').hidden=true;$('hasil').pause();tanyaYakin(false);ke(5);if(!isContoh)catat('qris')};
-$('simpan').onclick=()=>{if(!isContoh)catat('download');const a=document.createElement('a'),x=video.type.includes('webm')?'webm':'mp4';a.href=urlVideo;a.download='jejak-'+$('tahun').value+'.'+x;document.body.append(a);a.click();a.remove();$('sudah').hidden=false;$('sudah').scrollIntoView({behavior:'smooth',block:'nearest'})};
-$('bagi').onclick=async()=>{const x=video.type.includes('webm')?'webm':'mp4';try{await navigator.share({files:[new File([video],'jejak-'+$('tahun').value+'.'+x,{type:video.type})]});if(!isContoh)catat('download')}catch(e){}};
-try{if(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.mp4',{type:'video/mp4'})]}))$('bagi').hidden=false}catch(e){}
+// iPhone: simpan lewat menu Bagikan, karena download biasa sering tidak menyimpan apa-apa di sana
+const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+let bisaBagi=false;try{bisaBagi=!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.mp4',{type:'video/mp4'})]}))}catch(e){}
+const namaVideo=()=>'jejak-'+$('tahun').value+'.'+(video.type.includes('webm')?'webm':'mp4');
+const ulang=ios?'Kalau tetap tidak ada, buka remisek.my.id/jejak di Safari dan buat lagi videonya. Sawermu tetap berlaku, tidak perlu bayar lagi.':'Kalau tidak ada, buka remisek.my.id/jejak di Chrome dan buat lagi videonya. Sawermu tetap berlaku, tidak perlu bayar lagi.';
+function kabar(judul,isi){$('sudah').innerHTML='<b></b><br><span></span>';$('sudah').firstChild.textContent=judul;$('sudah').lastChild.textContent=isi;$('sudah').hidden=false;$('sudah').scrollIntoView({behavior:'smooth',block:'nearest'})}
+function unduh(){if(!isContoh)catat('download');const a=document.createElement('a');a.href=urlVideo;a.download=namaVideo();document.body.append(a);a.click();a.remove();
+  kabar(ios?'Cek aplikasi File, folder Download.':'Cek folder Download atau galeri HP-mu.',(ios&&bisaBagi?'Kalau videonya tidak ada, tekan Simpan ke galeri. ':'')+ulang)}
+async function bagikan(){if(!isContoh)catat('download');
+  try{await navigator.share({files:[new File([video],namaVideo(),{type:video.type})]});
+    if(ios)kabar('Cek aplikasi Foto.','Videonya ada di sana kalau tadi kamu pilih Simpan Video. Kalau belum, tekan Simpan ke galeri lagi. '+ulang)}
+  catch(e){if(e.name==='AbortError'){if(ios)kabar('Videonya belum tersimpan.','Tekan Simpan ke galeri lagi, lalu pilih Simpan Video.')}
+    else kabar('Menu Bagikan tidak bisa dibuka.','Coba tombol '+(ios?'Download sebagai file. ':'Download video. ')+ulang)}}
+if(ios&&bisaBagi){$('simpan').textContent='Simpan ke galeri';$('bagi').textContent='Download sebagai file';$('petunjuksimpan').hidden=false;$('simpan').onclick=bagikan;$('bagi').onclick=unduh}
+else{$('simpan').onclick=unduh;$('bagi').onclick=bagikan}
+$('bagi').hidden=!bisaBagi;
 {const c=$('nol').cloneNode(true);c.removeAttribute('id');document.querySelector('#l1 details').before(c)} // panduan yang sama di langkah 1
-const ua=navigator.userAgent;
-pilihHp(/iPhone|iPad|iPod/.test(ua)?'iphone':'android');
-if(/TikTok|musical_ly|BytedanceWebview|trill|Instagram|FBAN|FBAV|Threads|Barcelona/i.test(ua)){$('dalamapp').hidden=false;catat('buka_dalam_app')}
+pilihHp(ios?'iphone':'android');
+if(/TikTok|musical_ly|BytedanceWebview|trill|Instagram|FBAN|FBAV|Threads|Barcelona|GSA\//i.test(ua)){if(ios){$('pindah').textContent='Buka di Safari dulu.';$('pindahke').textContent='Safari'}$('dalamapp').hidden=false;catat('buka_dalam_app')}
 $('salin').onclick=async()=>{try{await navigator.clipboard.writeText('https://remisek.my.id/jejak');$('salin').textContent='Tersalin'}catch(e){$('salin').textContent='remisek.my.id/jejak'}};
 demo();
 catat('buka');
