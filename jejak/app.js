@@ -359,10 +359,9 @@ $('buat').onclick=async()=>{
 // Sebelum download, ditanya sekali lagi dengan QRIS yang masih tampil
 const teksBayar=[$('judulbayar').textContent,$('teksbayar').textContent];
 function tanyaYakin(y){$('judulbayar').textContent=y?'Yakin sudah kirim sawer???':teksBayar[0];
-  $('teksbayar').textContent=y?'Kalau belum, scan dulu QRIS di bawah ini, minimal Rp5.000. Sawermu membantu alat ini tetap jalan.':teksBayar[1];
-  $('sudahbayar').hidden=y;$('yakin').hidden=!y;if(y||!$('l5').hidden){scrollTo(0,0);$('judulbayar').focus({preventScroll:true})}}
+  $('teksbayar').textContent=y?'Download hanya untuk yang sudah kirim sawer minimal Rp5.000. Kalau belum, scan QRIS ini dulu.':teksBayar[1];
+  $('sudahbayar').hidden=y;$('yakin').hidden=!y;$('lihatlagi').hidden=y;if(y||!$('l5').hidden){scrollTo(0,0);$('judulbayar').focus({preventScroll:true})}}
 $('sudahbayar').onclick=()=>{if(!isContoh)catat('sudah_bayar');tanyaYakin(true)};
-$('belum').onclick=()=>tanyaYakin(false);
 $('hasil').oncontextmenu=e=>e.preventDefault();
 $('lanjut').onclick=()=>{$('sudah').hidden=true;$('hasil').pause();tanyaYakin(false);ke(5);if(!isContoh)catat('qris')};
 $('simpan').onclick=()=>{if(!isContoh)catat('download');const a=document.createElement('a'),x=video.type.includes('webm')?'webm':'mp4';a.href=urlVideo;a.download='jejak-'+$('tahun').value+'.'+x;document.body.append(a);a.click();a.remove();$('sudah').hidden=false;$('sudah').scrollIntoView({behavior:'smooth',block:'nearest'})};
