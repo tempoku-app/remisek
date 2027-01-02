@@ -56,6 +56,7 @@ footer{border-top:1px solid #3f8370;margin-top:34px;padding-top:16px;font-size:1
 <div id="dalamapp" hidden><b id="pindah">Buka di Chrome dulu.</b> Browser bawaan aplikasi ini sering gagal menyimpan video. Salin alamatnya, lalu tempel di <span id="pindahke">Chrome</span>.<button id="salin">Salin alamat</button></div>
 <ol id="rel" aria-label="Langkah"><li class="kini" aria-current="step">Ekspor</li><li>File</li><li>Buat</li><li>Lihat</li><li>Bayar</li><li>Unduh</li></ol>
 
+<div id="masih" class="papan" hidden><b>Videomu yang terakhir masih ada.</b> Tidak perlu dibuat atau dibayar dua kali.<button class="utama" id="lanjutkan" style="margin-bottom:0">Buka videoku</button></div>
 <section class="langkah" id="l1"><h2 tabindex="-1">Buat file perjalananmu dulu</h2>
 <p>File ini belum ada di HP-mu. Kamu membuatnya sendiri dari catatan <b>Linimasa</b> (Timeline) Google Maps.</p>
 <div class="hp" role="group" aria-label="Jenis HP"><button data-hp="android" aria-pressed="true">Android</button><button data-hp="iphone" aria-pressed="false">iPhone</button></div>
@@ -103,7 +104,7 @@ footer{border-top:1px solid #3f8370;margin-top:34px;padding-top:16px;font-size:1
 <a class="tombol kedua" href="../qris.png" download="qris-sawer-jejak.png">Simpan gambar QRIS</a>
 <button class="utama" id="sudahbayar">Sudah bayar, lanjut download</button>
 <button class="utama" id="yakin" data-ke="6" hidden>Sawer terkirim, download video</button>
-<button class="tautan" id="lihatlagi" data-ke="4">Lihat video lagi</button></section>
+<button class="tautan" id="lihatlagi" data-ke="4">Lihat video lagi</button><button class="tautan" id="baru" hidden>Buat video baru</button></section>
 
 <section class="langkah" id="l6" hidden><h2 tabindex="-1">Terima kasih! Silakan download videomu</h2>
 <p id="petunjuksimpan" hidden>Tekan tombol kuning, lalu pilih <b>Simpan Video</b>. Videonya masuk ke aplikasi Foto.</p>
@@ -111,5 +112,5 @@ footer{border-top:1px solid #3f8370;margin-top:34px;padding-top:16px;font-size:1
 <div class="papan" id="sudah" role="status" hidden></div>
 <button class="tautan" data-ke="5">Kembali ke QRIS</button></section>
 
-<footer>Jarak dihitung dari titik GPS, jadi hanya perkiraan. Tidak terafiliasi dengan Google. Halaman ini menghitung jumlah pemakaian tiap langkah, tanpa identitas, file, atau lokasimu.<br>Peta: <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Nama tempat: <a href="https://www.geonames.org">GeoNames</a>, CC BY 4.0.</footer>
-</main><script src="mp4-muxer.js"></script><script src="app.js?v=18"></script></body></html>
+<footer>Jarak dihitung dari titik GPS, jadi hanya perkiraan. Tidak terafiliasi dengan Google. Halaman ini menghitung jumlah pemakaian tiap langkah, tanpa identitas, file, atau lokasimu. Video terakhirmu disimpan di HP ini saja selama 24 jam.<br>Peta: <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Nama tempat: <a href="https://www.geonames.org">GeoNames</a>, CC BY 4.0.</footer>
+</main><script src="mp4-muxer.js"></script><script src="app.js?v=19"></script></body></html>

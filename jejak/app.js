@@ -417,7 +417,7 @@ function catat(l){try{
 /* ---------- Langkah-langkah ---------- */
 let semua=null,video=null,urlVideo=null,versi='biasa',V={},ganti=new Map(),pv=0,jeda=false,isContoh=false,bangun=null;
 const HARGA={biasa:'Rp5.000',kendaraan:'Rp10.000'};
-function ke(n){pv++;if(n===3){$('atur').hidden=false;$('proses').hidden=true}document.querySelectorAll('.langkah').forEach(e=>e.hidden=e.id!=='l'+n);
+function ke(n){pv++;if(n>1)$('masih').hidden=true;if(n===3){$('atur').hidden=false;$('proses').hidden=true}document.querySelectorAll('.langkah').forEach(e=>e.hidden=e.id!=='l'+n);
   [...$('rel').children].forEach((e,i)=>{e.className=i+1<n?'lewat':i+1===n?'kini':'';i+1===n?e.setAttribute('aria-current','step'):e.removeAttribute('aria-current')});
   $('atas').hidden=n>2;if(n>2)demoJalan=false;scrollTo(0,0);const h=document.querySelector('#l'+n+' h2');if(h)h.focus({preventScroll:true});if(n===4)bukaVersi(versi)}
 const pesan=(id,s)=>{$(id).textContent=s;$(id).hidden=!s};
@@ -493,7 +493,7 @@ function ubahKendaraan(){buang('kendaraan');siapkan('kendaraan');isiKendaraan();
 $('semuamotor').onclick=()=>{for(const r of semuaRuas())if(r.moda==='mobil')ganti.set(r.kunci,'motor');ubahKendaraan()};
 function mode4(buat){$('pilihan').hidden=buat;$('kendali').hidden=buat;$('proses4').hidden=!buat}
 $('lanjut').onclick=async()=>{const k=versi,v=V[k],id=++kerja;if(!v)return;
-  const lanjut=()=>{video=v.video;urlVideo=v.url;$('sudah').hidden=true;pasangHarga();tanyaYakin(false);ke(5);if(!isContoh){catat('qris');catat('pilih_'+k)}};
+  const lanjut=()=>{video=v.video;urlVideo=v.url;$('sudah').hidden=true;pulih=false;pasangHarga();tanyaYakin(false);ke(5);titip();if(!isContoh){catat('qris');catat('pilih_'+k)}};
   if(v.video)return lanjut();
   pv++;pesan('salah4','');mode4(true);scrollTo(0,0);const lapor=a=>{if(id!==kerja)return;$('isi4').style.transform='scaleX('+a+')';$('persen4').textContent=Math.round(a*100)+'%'};lapor(0);
   try{try{bangun=await navigator.wakeLock.request('screen')}catch(e){}
@@ -502,23 +502,39 @@ $('lanjut').onclick=async()=>{const k=versi,v=V[k],id=++kerja;if(!v)return;
     pesan('salah4',x.message==='peramban'?'Browser ini belum bisa membuat video. Buka halaman ini di Chrome.':'Video gagal dibuat di HP ini. Tutup aplikasi lain, lalu coba lagi.')}}
   if(bangun&&id===kerja){bangun.release().catch(()=>{});bangun=null}};
 $('batal4').onclick=()=>{kerja++;if(bangun){bangun.release().catch(()=>{});bangun=null}mode4(false);bukaVersi(versi)};
+/* ---------- Video terakhir disimpan di HP ini ---------- */
+// HP sering memuat ulang halaman saat orang pindah ke aplikasi pembayaran. Videonya dititipkan di penyimpanan browser
+// (tidak dikirim ke mana pun) supaya bisa langsung dilanjutkan tanpa membuat ulang, lalu dihapus setelah 24 jam.
+let pulih=false,titipan=null;
+const simpanan=(m,f)=>new Promise((ok,no)=>{const r=indexedDB.open('jejak',1);r.onupgradeneeded=()=>r.result.createObjectStore('video');r.onerror=()=>no(r.error);
+  r.onsuccess=()=>{const d=r.result,t=d.transaction('video',m),q=f(t.objectStore('video'));t.oncomplete=()=>{d.close();ok(q.result)};t.onerror=t.onabort=()=>{d.close();no(t.error)}}});
+let antre=Promise.resolve();const titip=u=>antre=antre.then(()=>titipkan(u));
+async function titipkan(ubah){try{if(ubah)titipan={...titipan,...ubah};else titipan=null,titipan={buf:await video.arrayBuffer(),tipe:video.type,nama:namaVideo(),versi,isContoh,t:Date.now(),tahap:5};
+  if(titipan.buf)await simpanan('readwrite',s=>s.put(titipan,'akhir'))}catch(e){/* tanpa titipan alat tetap jalan */}}
+function lanjutkan(){const a=titipan;pulih=true;versi=a.versi;isContoh=a.isContoh;video=new Blob([a.buf],{type:a.tipe});urlVideo=URL.createObjectURL(video);$('masih').hidden=true;$('sudah').hidden=true;pasangHarga();tanyaYakin(false);ke(a.tahap)}
+async function cekTitipan(){try{const a=await simpanan('readonly',s=>s.get('akhir'));if(!a)return;const umur=Date.now()-a.t;
+  if(umur>864e5){await simpanan('readwrite',s=>s.delete('akhir'));return}
+  if(semua||$('l1').hidden)return;titipan=a;if(umur<36e5&&!a.unduh)lanjutkan();else $('masih').hidden=false}catch(e){}}
+$('lanjutkan').onclick=lanjutkan;
+$('baru').onclick=async()=>{try{await simpanan('readwrite',s=>s.delete('akhir'))}catch(e){}location.reload()};
 // Sebelum download, ditanya sekali lagi dengan QRIS yang masih tampil
 const teksBayar=['',$('teksbayar').textContent];
 function pasangHarga(){teksBayar[0]='Sawer minimal '+HARGA[versi]+' untuk download video'+(versi==='kendaraan'?' versi kendaraan':'')}
 pasangHarga();
 function tanyaYakin(y){$('judulbayar').textContent=y?'Yakin sudah kirim sawer???':teksBayar[0];
   $('teksbayar').textContent=y?'Download hanya untuk yang sudah kirim sawer minimal '+HARGA[versi]+'. Kalau belum, scan QRIS ini dulu.':teksBayar[1];
-  $('sudahbayar').hidden=y;$('yakin').hidden=!y;$('lihatlagi').hidden=y;if(y||!$('l5').hidden){scrollTo(0,0);$('judulbayar').focus({preventScroll:true})}}
+  $('sudahbayar').hidden=y;$('yakin').hidden=!y;$('lihatlagi').hidden=y||pulih;$('baru').hidden=!pulih;if(y||!$('l5').hidden){scrollTo(0,0);$('judulbayar').focus({preventScroll:true})}}
 $('sudahbayar').onclick=()=>{if(!isContoh)catat('sudah_bayar');tanyaYakin(true)};
 // iPhone: simpan lewat menu Bagikan, karena download biasa sering tidak menyimpan apa-apa di sana
 const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
 let bisaBagi=false;try{bisaBagi=!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.mp4',{type:'video/mp4'})]}))}catch(e){}
-const namaVideo=()=>'jejak-'+$('tahun').value+(versi==='kendaraan'?'-kendaraan':'')+'.'+(video.type.includes('webm')?'webm':'mp4');
+const namaVideo=()=>pulih?titipan.nama:'jejak-'+$('tahun').value+(versi==='kendaraan'?'-kendaraan':'')+'.'+(video.type.includes('webm')?'webm':'mp4');
 const ulang=ios?'Kalau tetap tidak ada, buka remisek.my.id/jejak di Safari dan buat lagi videonya. Sawermu tetap berlaku, tidak perlu bayar lagi.':'Kalau tidak ada, buka remisek.my.id/jejak di Chrome dan buat lagi videonya. Sawermu tetap berlaku, tidak perlu bayar lagi.';
 function kabar(judul,isi){$('sudah').innerHTML='<b></b><br><span></span>';$('sudah').firstChild.textContent=judul;$('sudah').lastChild.textContent=isi;$('sudah').hidden=false;$('sudah').scrollIntoView({behavior:'smooth',block:'nearest'})}
-function unduh(){if(!isContoh)catat('download');const a=document.createElement('a');a.href=urlVideo;a.download=namaVideo();document.body.append(a);a.click();a.remove();
+$('yakin').addEventListener('click',()=>titip({tahap:6}));
+function unduh(){titip({unduh:true});if(!isContoh)catat('download');const a=document.createElement('a');a.href=urlVideo;a.download=namaVideo();document.body.append(a);a.click();a.remove();
   kabar(ios?'Cek aplikasi File, folder Download.':'Cek folder Download atau galeri HP-mu.',(ios&&bisaBagi?'Kalau videonya tidak ada, tekan Simpan ke galeri. ':'')+ulang)}
-async function bagikan(){if(!isContoh)catat('download');
+async function bagikan(){titip({unduh:true});if(!isContoh)catat('download');
   try{await navigator.share({files:[new File([video],namaVideo(),{type:video.type})]});
     if(ios)kabar('Cek aplikasi Foto.','Videonya ada di sana kalau tadi kamu pilih Simpan Video. Kalau belum, tekan Simpan ke galeri lagi. '+ulang)}
   catch(e){if(e.name==='AbortError'){if(ios)kabar('Videonya belum tersimpan.','Tekan Simpan ke galeri lagi, lalu pilih Simpan Video.')}
@@ -531,4 +547,5 @@ pilihHp(ios?'iphone':'android');
 if(/TikTok|musical_ly|BytedanceWebview|trill|Instagram|FBAN|FBAV|Threads|Barcelona|GSA\//i.test(ua)){if(ios){$('pindah').textContent='Buka di Safari dulu.';$('pindahke').textContent='Safari'}$('dalamapp').hidden=false;catat('buka_dalam_app')}
 $('salin').onclick=async()=>{try{await navigator.clipboard.writeText('https://remisek.my.id/jejak');$('salin').textContent='Tersalin'}catch(e){$('salin').textContent='remisek.my.id/jejak'}};
 demo();
+cekTitipan();
 catat('buka');
