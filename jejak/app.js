@@ -416,7 +416,7 @@ function catat(l){try{
 
 /* ---------- Langkah-langkah ---------- */
 let semua=null,video=null,urlVideo=null,versi='biasa',V={},ganti=new Map(),pv=0,jeda=false,isContoh=false,bangun=null;
-const HARGA={biasa:'Rp5.000',kendaraan:'Rp7.000'};
+const HARGA={biasa:'Rp5.000',kendaraan:'Rp10.000'};
 function ke(n){pv++;if(n===3){$('atur').hidden=false;$('proses').hidden=true}document.querySelectorAll('.langkah').forEach(e=>e.hidden=e.id!=='l'+n);
   [...$('rel').children].forEach((e,i)=>{e.className=i+1<n?'lewat':i+1===n?'kini':'';i+1===n?e.setAttribute('aria-current','step'):e.removeAttribute('aria-current')});
   $('atas').hidden=n>2;if(n>2)demoJalan=false;scrollTo(0,0);const h=document.querySelector('#l'+n+' h2');if(h)h.focus({preventScroll:true});if(n===4)bukaVersi(versi)}
