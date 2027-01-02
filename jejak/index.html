@@ -42,8 +42,10 @@ details{border-top:1px solid #3f8370}details p{padding-bottom:4px}summary{paddin
 .salah{background:#fff;color:#8c1414;border-radius:12px;padding:12px 16px;font-weight:700}
 label.isian{display:block;font-weight:700;margin:14px 0 6px}
 input[type=text],select{width:100%;font:400 18px/1.2 Overpass,system-ui,sans-serif;padding:14px 14px 11px;border-radius:12px;border:0;background:#fff;color:var(--tinta);min-height:52px}
-#kanvas,#hasil{display:block;margin:14px auto;max-width:100%;height:min(56vh,560px);aspect-ratio:9/16;border-radius:14px;border:3px solid #fff;background:var(--tua)}
-.jalur{height:12px;border-radius:6px;background:var(--tua);overflow:hidden}#isi{height:100%;background:var(--kuning);transform:scaleX(0);transform-origin:left}
+#pratinjau{display:block;margin:14px auto;max-width:100%;height:min(56vh,560px);aspect-ratio:9/16;border-radius:14px;border:3px solid #fff;background:var(--tua)}
+.hp small{display:block;font-size:15px;font-weight:400;margin-top:2px}#layar{position:relative}#muat{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--tua);border-radius:10px;padding:10px 16px 7px;font-weight:700;white-space:nowrap}
+#jeda{display:block;margin:-8px auto 0;padding:10px 24px}#ruas label{display:block;padding:12px 0;border-top:1px solid #3f8370}#ruas span{display:block;margin-bottom:6px}
+.jalur{height:12px;border-radius:6px;background:var(--tua);overflow:hidden}#isi,#isi4{height:100%;background:var(--kuning);transform:scaleX(0);transform-origin:left}
 .baris{display:flex;justify-content:space-between;font-weight:700;margin:12px 0 8px;font-variant-numeric:tabular-nums}
 .qr{background:#fff;border-radius:14px;padding:10px;margin:14px auto;width:min(100%,290px)}.qr img{display:block;width:100%;height:auto}
 #dalamapp{background:var(--kuning);color:var(--tinta);border-radius:12px;padding:14px 16px;margin:16px 0 0}#dalamapp button{border-color:var(--tinta);color:var(--tinta);margin-top:10px;width:100%}
@@ -83,11 +85,17 @@ footer{border-top:1px solid #3f8370;margin-top:34px;padding-top:16px;font-size:1
 <p class="salah" id="salah3" role="alert" style="margin-top:16px" hidden></p>
 <button class="utama" id="buat">Buat video</button><p class="kecil">Rute dekat rumahmu ikut terlihat di peta. Lihat dulu hasilnya sebelum dibagikan.</p><button class="tautan" data-ke="2">Ganti file</button></div>
 <div id="proses" hidden><div class="baris"><span id="status" role="status">Mengambil peta satelit</span><span id="persen">0%</span></div><div class="jalur"><div id="isi"></div></div>
-<canvas id="kanvas" width="720" height="1280"></canvas><p class="kecil">Jangan tutup atau pindah aplikasi sampai selesai. HP lama butuh waktu lebih lama.</p><button class="tautan" data-ke="2">Batalkan</button></div></section>
+<p class="kecil">Sebentar lagi kamu bisa lihat hasilnya.</p><button class="tautan" data-ke="2">Batalkan</button></div></section>
 
-<section class="langkah" id="l4" hidden><h2 tabindex="-1">Videomu sudah jadi</h2><p id="ringkas"></p>
-<video id="hasil" controls controlslist="nodownload" disablepictureinpicture playsinline loop muted autoplay></video>
-<button class="utama" id="lanjut">Lanjut</button><button class="tautan" data-ke="3" id="ulang">Ubah judul atau tahun</button></section>
+<section class="langkah" id="l4" hidden><h2 tabindex="-1">Lihat dua versinya, pilih satu</h2><p id="ringkas"></p>
+<div class="hp" id="pilihan" role="group" aria-label="Versi video"><button data-versi="biasa" aria-pressed="true">Biasa<small>Rp5.000</small></button><button data-versi="kendaraan" aria-pressed="false">Kendaraan<small>Rp7.000</small></button></div>
+<div id="proses4" hidden><div class="baris"><span role="status">Membuat videomu</span><span id="persen4">0%</span></div><div class="jalur"><div id="isi4"></div></div><p class="kecil" style="margin:12px 0 0">Jangan tutup atau pindah aplikasi sampai selesai. HP lama butuh waktu lebih lama.</p><button class="tautan" id="batal4">Batalkan</button></div>
+<div id="layar"><canvas id="pratinjau" width="720" height="1280" role="img" aria-label="Preview video perjalananmu"></canvas><span id="muat" role="status" hidden>Memuat peta</span></div>
+<div id="kendali"><button class="tautan" id="jeda">Jeda</button>
+<p class="salah" id="salah4" role="alert" hidden></p>
+<div id="infokendaraan" hidden><p class="catatan" id="ketemu"></p>
+<details><summary>Kendaraannya salah? Betulkan di sini</summary><p>Jenis kendaraan adalah tebakan Google Maps, jadi kadang keliru.</p><button class="kedua" id="semuamotor">Ganti semua mobil jadi motor</button><div id="ruas"></div></details></div>
+<button class="utama" id="lanjut">Lanjut</button><button class="tautan" data-ke="3" id="ulang">Ubah judul atau tahun</button></div></section>
 
 <section class="langkah" id="l5" hidden><h2 tabindex="-1" id="judulbayar">Sawer minimal Rp5.000 untuk download video</h2>
 <p id="teksbayar">Scan QRIS ini, atau simpan gambarnya lalu buka dari galeri di GoPay, DANA, OVO, ShopeePay, atau m-banking.</p>
@@ -104,4 +112,4 @@ footer{border-top:1px solid #3f8370;margin-top:34px;padding-top:16px;font-size:1
 <button class="tautan" data-ke="5">Kembali ke QRIS</button></section>
 
 <footer>Jarak dihitung dari titik GPS, jadi hanya perkiraan. Tidak terafiliasi dengan Google. Halaman ini menghitung jumlah pemakaian tiap langkah, tanpa identitas, file, atau lokasimu.<br>Peta: <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by <a href="https://eox.at">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Nama tempat: <a href="https://www.geonames.org">GeoNames</a>, CC BY 4.0.</footer>
-</main><script src="mp4-muxer.js"></script><script src="app.js?v=15"></script></body></html>
+</main><script src="mp4-muxer.js"></script><script src="app.js?v=16"></script></body></html>

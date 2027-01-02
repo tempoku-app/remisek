@@ -23,22 +23,26 @@ function titik(v){
 // Dibaca sepotong-sepotong: hanya catatan perjalanan yang diurai satu per satu, bagian lain (rawSignals dll.) dilewati,
 // jadi file ratusan MB tidak memenuhi memori HP.
 function pengumpul(){
-  const P=[],L=[];let D=P;const tambah=(v,t)=>{const p=titik(v);t=typeof t==='number'?t:Date.parse(t);if(p&&t&&(p[0]||p[1]))D.push({lat:p[0],lon:p[1],t})};
+  const P=[],L=[],M=[];let D=P;const tambah=(v,t)=>{const p=titik(v);t=typeof t==='number'?t:Date.parse(t);if(p&&t&&(p[0]||p[1]))D.push({lat:p[0],lon:p[1],t})};
+  const moda=(a,b,t0,t1,j)=>{a=titik(a);b=titik(b);t0=Date.parse(t0);t1=Date.parse(t1);
+    if(a&&b&&t1>t0&&j)M.push({t0,t1,km:jarak({lat:a[0],lon:a[1]},{lat:b[0],lon:b[1]}),j:String(j).toUpperCase().replace(/[^A-Z]+/g,'_')})};
   const seg=s=>{
     const t0=Date.parse(s.startTime);
     if(s.timelinePath)for(const q of s.timelinePath)
       tambah(q.point,q.time||t0+(+q.durationMinutesOffsetFromStartTime||0)*6e4);
-    if(s.activity){tambah(s.activity.start,s.startTime);tambah(s.activity.end,s.endTime)}
+    if(s.activity){tambah(s.activity.start,s.startTime);tambah(s.activity.end,s.endTime);
+      moda(s.activity.start,s.activity.end,s.startTime,s.endTime,(s.activity.topCandidate||{}).type)}
     if(s.visit){const l=s.visit.topCandidate&&s.visit.topCandidate.placeLocation;tambah(l,s.startTime);tambah(l,s.endTime)}};
   const obj=o=>{const a=o.activitySegment,v=o.placeVisit;
     if(a&&a.duration){tambah(a.startLocation,a.duration.startTimestamp);
       const w=(a.simplifiedRawPath&&a.simplifiedRawPath.points)||[];for(const q of w)tambah({latitudeE7:q.latE7,longitudeE7:q.lngE7},q.timestamp);
-      tambah(a.endLocation,a.duration.endTimestamp)}
+      tambah(a.endLocation,a.duration.endTimestamp);
+      moda(a.startLocation,a.endLocation,a.duration.startTimestamp,a.duration.endTimestamp,a.activityType)}
     if(v&&v.duration){tambah(v.location,v.duration.startTimestamp);tambah(v.location,v.duration.endTimestamp)}};
   // Records.json bisa berisi jutaan titik: titik yang diam di tempat (di bawah 30 m) tidak disimpan
   const loc=l=>{D=L;const n=L.length;tambah(l,l.timestamp||+l.timestampMs);D=P;if(L.length>n&&n&&jarak(L[n-1],L[n])<.03)L.pop()};
   const raw=o=>{const p=o.position;if(p)tambah(p.LatLng||p.latLng,p.timestamp)};
-  return{jenis:{'':seg,semanticSegments:seg,timelineObjects:obj,locations:loc},mentah:{rawSignals:raw},hasil:()=>(P.length?P:L).sort((a,b)=>a.t-b.t)}}
+  return{jenis:{'':seg,semanticSegments:seg,timelineObjects:obj,locations:loc},mentah:{rawSignals:raw},hasil:()=>{const H=(P.length?P:L).sort((a,b)=>a.t-b.t);H.moda=M.sort((a,b)=>a.t0-b.t0);return H}}}
 // Kalau catatan perjalanannya kosong, dipakai titik GPS mentah (rawSignals) yang ada di file yang sama.
 async function bacaTimeline(b,lapor){const P=await bacaJson(b,lapor,false);if(P.length>1||!P.adaMentah)return P;
   const M=await bacaJson(b,lapor,true).catch(()=>[]);return M.length>P.length?M:P}
@@ -104,6 +108,59 @@ function dekat(lat,lon,max){let b=null,bd=max;const a=Math.floor(lat*4),c=Math.f
   for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)for(const p of GRID.get((a+i)+','+(c+j))||[]){const d=jarak(p,{lat,lon});if(d<bd){bd=d;b=p}}
   return b}
 
+/* ---------- Kendaraan ---------- */
+// Ikon: Material Icons oleh Google (Apache 2.0), kotak 24x24
+const MODA={
+  pesawat:['Pesawat','M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z'],
+  kereta:['Kereta','M12 2c-4 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h2.23l2-2H14l2 2h2v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-3.58-4-8-4zM7.5 17c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm3.5-7H6V6h5v4zm2 0V6h5v4h-5zm3.5 7c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z'],
+  kapal:['Kapal','M20 21c-1.39 0-2.78-.47-4-1.32-2.44 1.71-5.56 1.71-8 0C6.78 20.53 5.39 21 4 21H2v2h2c1.38 0 2.74-.35 4-.99 2.52 1.29 5.48 1.29 8 0 1.26.65 2.62.99 4 .99h2v-2h-2zM3.95 19H4c1.6 0 3.02-.88 4-2 .98 1.12 2.4 2 4 2s3.02-.88 4-2c.98 1.12 2.4 2 4 2h.05l1.89-6.68c.08-.26.06-.54-.06-.78s-.34-.42-.6-.5L20 10.62V6c0-1.1-.9-2-2-2h-3V1H9v3H6c-1.1 0-2 .9-2 2v4.62l-1.29.42c-.26.08-.48.26-.6.5s-.15.52-.06.78L3.95 19zM6 6h12v3.97L12 8 6 9.97V6z'],
+  bus:['Bus','M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-6H6V6h12v5z'],
+  mobil:['Mobil','M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z'],
+  motor:['Motor','M19.44 9.03L15.41 5H11v2h3.59l2 2H5c-2.8 0-5 2.2-5 5s2.2 5 5 5c2.46 0 4.45-1.69 4.9-4h1.65l2.77-2.77c-.21.54-.32 1.14-.32 1.77 0 2.8 2.2 5 5 5s5-2.2 5-5c0-2.65-1.97-4.77-4.56-4.97zM7.82 15C7.4 16.15 6.28 17 5 17c-1.63 0-3-1.37-3-3s1.37-3 3-3c1.28 0 2.4.85 2.82 2H5v2h2.82zM19 17c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z'],
+  sepeda:['Sepeda','M15.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM5 12c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5zm0 8.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5zm5.8-10l2.4-2.4.8.8c1.3 1.3 3 2.1 5.1 2.1V9c-1.5 0-2.7-.6-3.6-1.5l-1.9-1.9c-.5-.4-1-.6-1.6-.6s-1.1.2-1.4.6L7.8 8.4c-.4.4-.6.9-.6 1.4 0 .6.2 1.1.6 1.4L11 14v5h2v-6.2l-2.2-2.3zM19 12c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5zm0 8.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5z'],
+  jalan:['Jalan kaki','M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7'],
+  lain:['Tidak terbaca','']};
+const KHUSUS={pesawat:1,kereta:1,kapal:1};
+const IKON={};for(const k in MODA)if(MODA[k][1])IKON[k]=new Path2D(MODA[k][1]);
+function jenisModa(j){return/FLY/.test(j)?'pesawat':/TRAIN|SUBWAY|TRAM|RAIL/.test(j)?'kereta':/FERRY|BOAT|SAIL/.test(j)?'kapal':/BUS/.test(j)?'bus':/MOTORCYCL/.test(j)?'motor':
+  /VEHICLE|TAXI|CAR|DRIV/.test(j)?'mobil':/CYCL/.test(j)?'sepeda':/WALK|FOOT|RUN|HIK/.test(j)?'jalan':'lain'}
+// Membagi tiap hari jadi ruas per kendaraan, dari catatan aktivitas di file. Ruas di bawah 2 km digabung ke tetangganya.
+function bagiRuas(trips,moda){
+  let m0=0;
+  trips.forEach(t=>{
+    const R=[];
+    for(let i=1;i<t.pts.length;i++){const a=t.pts[i-1],b=t.pts[i],d=b.d-a.d;let m='lain',n=0;
+      while(m0<moda.length&&moda[m0].t1<=a.t)m0++;
+      for(let k=m0;k<moda.length&&moda[k].t0<b.t;k++){const q=moda[k],ov=(Math.min(q.t1,b.t)-Math.max(q.t0,a.t))/(q.t1-q.t0);
+        if(ov<=0)continue;const v=(q.km+.01)*ov;if(v>n){n=v;m=jenisModa(q.j);if(m==='pesawat'&&q.km<50)m='lain';
+          else if(!KHUSUS[m]&&q.km>100&&q.km/((q.t1-q.t0)/36e5)>300)m='pesawat'}}
+      if(m==='lain'&&d>100&&d/((b.t-a.t)/36e5||1)>180)m='pesawat';
+      const r=R[R.length-1];if(r&&r.moda===m)r.i1=i;else R.push({moda:m,i0:i-1,i1:i})}
+    const pj=r=>t.pts[r.i1].d-t.pts[r.i0].d;
+    const rapat=()=>{for(let k=R.length-1;k>0;k--)if(R[k].moda===R[k-1].moda){R[k-1].i1=R[k].i1;R.splice(k,1)}};
+    for(;;){let b=-1;R.forEach((r,k)=>{if(R.length>1&&(pj(r)<2||r.moda==='lain'&&[R[k-1],R[k+1]].some(q=>q&&q.moda!=='pesawat'))&&(b<0||pj(r)<pj(R[b])))b=k});
+      if(b<0)break;const l=R[b-1],r=R[b+1],ke=!l?r:!r?l:l.moda==='pesawat'&&r.moda!=='pesawat'?r:r.moda==='pesawat'&&l.moda!=='pesawat'?l:pj(l)>=pj(r)?l:r;
+      if(ke===l)l.i1=R[b].i1;else r.i0=R[b].i0;R.splice(b,1);rapat()}
+    t.ruas=R.map((r,k)=>({...r,kunci:t.t+':'+k,t:t.pts[r.i0].t>t.t-432e5?Math.max(t.t,t.pts[r.i0].t):t.t,km:pj(r)}))})}
+function namaiRuas(trips){for(const t of trips)for(const r of t.ruas){
+  const a=t.pts[r.i0],b=t.pts[r.i1];let j=a,dj=0;for(let i=r.i0;i<=r.i1;i++){const d=jarak(a,t.pts[i]);if(d>dj){dj=d;j=t.pts[i]}}
+  const u=r.moda==='pesawat';r.dari=namaTujuan(a,u);r.ke=namaTujuan(b,u);r.pp=false;
+  if(r.dari===r.ke){const n=namaTujuan(j);if(n!==r.dari){r.ke=n;r.pp=true}}}}
+// Pesawat digambar melengkung; jarak tempuhnya tetap sama dengan aslinya.
+function kendarai(trips,moda,ganti){
+  bagiRuas(trips,moda);namaiRuas(trips);
+  for(const t of trips){const P=[{...t.pts[0]}];let khusus=false;
+    for(const r of t.ruas){const baru=ganti&&ganti.get(r.kunci);if(baru)r.moda=baru;if(KHUSUS[r.moda])khusus=true;
+      const a=t.pts[r.i0],b=t.pts[r.i1];r.d0=a.d;r.d1=b.d;
+      if(r.moda==='pesawat'&&jarak(a,b)>20){
+        const dx=b.x-a.x,dy=b.y-a.y,cx=(a.x+b.x)/2+dy*.36,cy=(a.y+b.y)/2-dx*.36,n=36;
+        for(let i=1;i<n;i++){const u=i/n,v=1-u,x=v*v*a.x+2*u*v*cx+u*u*b.x,y=v*v*a.y+2*u*v*cy+u*u*b.y;
+          P.push({x,y,lon:x*360-180,lat:Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI,d:a.d+(b.d-a.d)*u,t:a.t+(b.t-a.t)*u,terbang:true,udara:true})}
+        P.push({...b,udara:true})}
+      else for(let i=r.i0+1;i<=r.i1;i++)P.push({...t.pts[i]})}
+    t.pts=P;if(khusus)t.bobot*=1.5}
+  return trips}
+
 /* ---------- Petak peta satelit ---------- */
 const petak=new Map();let gagal=0;
 const kunci=(z,x,y)=>z+'/'+y+'/'+x;
@@ -114,6 +171,8 @@ async function ambilPetak(k){
     if(!r.ok)throw Error(r.status);petak.set(k,await createImageBitmap(await r.blob()));return
   }catch(e){await tunggu(500*(i+1))}}
   petak.delete(k);gagal++}
+// Petak yang tidak dipakai versi ini dilepas supaya memori HP tidak penuh (unduhannya tetap tersimpan di browser)
+function lepasPetak(ks){const S=new Set(ks);for(const[k,b]of petak)if(b&&!S.has(k)){b.close&&b.close();petak.delete(k)}}
 async function ambilSemua(ks,lapor){let i=0,n=0;gagal=0;
   await Promise.all(Array.from({length:8},async()=>{while(i<ks.length){await ambilPetak(ks[i++]);lapor&&lapor(++n/ks.length)}}));
   if(ks.length&&gagal/ks.length>.3)throw Error('peta')}
@@ -128,8 +187,8 @@ function lapis(c,maks){const z=Math.min(maks,Math.max(2,Math.log2(c.s/256)+.1)),
 
 /* ---------- Rangkuman di akhir video ---------- */
 const BARIS=9,TB=31,DASAR=975,PUDAR='#c4d3cd'; // baris tujuan, tinggi baris, garis dasar baris terakhir
-function namaTujuan(p){let b=null,n=1e9;const a=Math.floor(p.lat*4),c=Math.floor(p.lon*4);
-  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const q of GRID.get((a+i)+','+(c+j))||[]){const d=jarak(p,q),v=d-(q.r===3?7:q.r===2?4:0);if(d<25&&v<n){n=v;b=q}}
+function namaTujuan(p,bandara=p.udara){let b=null,n=1e9;const a=Math.floor(p.lat*4),c=Math.floor(p.lon*4);
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const q of GRID.get((a+i)+','+(c+j))||[]){const d=jarak(p,q),v=d-(q.r===3?bandara?18:7:q.r===2?4:0);if(d<25&&v<n){n=v;b=q}}
   b=b||dekat(p.lat,p.lon,60);return b?b.nama:'Tempat lain'}
 function rangkum(trips){
   const HARI=864e5,ujung=trips.map(t=>t.pts[t.pts.length-1]);
@@ -143,7 +202,7 @@ function rangkum(trips){
   const J=[];let g=null;
   trips.forEach((t,i)=>{const jeda=i&&(t.t-ujung[i-1].t)/HARI;
     if(!g||jarak(ujung[i-1],rumah[i])<10||jeda>21||jeda>3.5&&jarak(g.dari,rumah[i])>15){g={t0:t.t,km:0,hari:[],dari:t.pts[0],jauh:t.pts[0],dj:-1};J.push(g)}
-    g.hari.push(t);g.km+=t.km;g.t1=ujung[i].t;for(const p of t.pts){const d=jarak(g.dari,p);if(d>g.dj){g.dj=d;g.jauh=p}}});
+    g.hari.push(t);g.km+=t.km;g.t1=ujung[i].t;for(const p of t.pts){if(p.terbang)continue;const d=jarak(g.dari,p);if(d>g.dj){g.dj=d;g.jauh=p}}});
   for(const j of J){j.nama=namaTujuan(j.jauh);j.kali=1}
   let D=J;
   if(J.length>BARIS){const m=new Map();for(const j of J){const a=m.get(j.nama);if(a){a.km+=j.km;a.kali++;a.hari.push(...j.hari)}else m.set(j.nama,{...j,hari:[...j.hari]})}D=[...m.values()]}
@@ -151,7 +210,9 @@ function rangkum(trips){
   for(const j of sisa)for(const t of j.hari)t.warna=PUDAR;
   const tgl=j=>{if(j.kali>1)return j.kali+' kali';const a=new Date(j.t0),b=new Date(j.t1),A=a.getDate()+' '+BULAN[a.getMonth()],B=b.getDate()+' '+BULAN[b.getMonth()];
     return A===B?A:a.getMonth()===b.getMonth()?a.getDate()+'\u2013'+B:A+' \u2013 '+B};
-  const baris=ada.map((j,i)=>{const w=WARNA[i%WARNA.length];for(const t of j.hari)t.warna=w;return{warna:w,nama:j.nama,ket:tgl(j),km:j.km}});
+  const baris=ada.map((j,i)=>{const w=WARNA[i%WARNA.length];for(const t of j.hari)t.warna=w;
+    const m={};for(const t of j.hari)for(const r of t.ruas||[])m[r.moda]=(m[r.moda]||0)+r.d1-r.d0;
+    return{warna:w,nama:j.nama,ket:tgl(j),km:j.km,moda:Object.keys(m).sort((a,b)=>m[b]-m[a])[0]}});
   if(sisa.length)baris.push({warna:PUDAR,nama:sisa.length+' tujuan lain',ket:'',km:sisa.reduce((s,j)=>s+j.km,0)});
   return{baris,jumlah:J.length,atas:DASAR-(baris.length-1)*TB-40}}
 
@@ -168,6 +229,11 @@ function rencana(trips,opsi){
     let lo=0,hi=t.pts.length-1;while(hi-lo>1){const m=(lo+hi)>>1;t.pts[m].d<=d?lo=m:hi=m}
     const p=t.pts[lo],q=t.pts[hi],w=q.d>p.d?Math.min(1,(d-p.d)/(q.d-p.d)):1;
     kep[f]={ti,lo,x:p.x+(q.x-p.x)*w,y:p.y+(q.y-p.y)*w,lat:p.lat+(q.lat-p.lat)*w,lon:p.lon+(q.lon-p.lon)*w,d,km:t.awal+d,u}}
+  // ruas dan kartu perjalanan per frame; satu kartu tampil paling sedikit sekitar 1 detik supaya sempat dibaca
+  const kartu=new Array(N);
+  if(opsi.kendaraan){let k=null,sejak=-99;for(let f=f0;f<=Math.min(N-1,f0+fj);f++){const q=kep[f],t=trips[q.ti];q.ruas=t.ruas.find(r=>q.d<=r.d1)||t.ruas[t.ruas.length-1];
+    const r=q.ruas,tahan=r&&KHUSUS[r.moda]&&k&&!KHUSUS[k.r.moda]?12:30;
+    if(r&&r.km>=3&&(!k||r!==k.r&&f-sejak>=tahan)){k={r,warna:t,f};sejak=f}kartu[f]=k}}
   // batas seluruh perjalanan
   let X0=9,X1=-9,Y0=9,Y1=-9;for(const t of trips)for(const p of t.pts){X0=Math.min(X0,p.x);X1=Math.max(X1,p.x);Y0=Math.min(Y0,p.y);Y1=Math.max(Y1,p.y)}
   const lebarMin=70/40075/Math.cos(kep[0].lat*Math.PI/180);
@@ -193,16 +259,23 @@ function rencana(trips,opsi){
   // Path2D per trip, koordinat relatif supaya presisi
   const ox=(X0+X1)/2,oy=(Y0+Y1)/2,U=2**22;
   trips.forEach((t,i)=>{if(!rk)t.warna=WARNA[i%WARNA.length];const g=new Path2D();let lx,ly;
-    t.pts.forEach((p,j)=>{const x=(p.x-ox)*U,y=(p.y-oy)*U;if(!j)g.moveTo(x,y);else if(j===t.pts.length-1||Math.hypot(x-lx,y-ly)>6)g.lineTo(x,y);else return;lx=x;ly=y});t.path=g});
+    const h=new Path2D();let ada=false,naik=false;
+    t.pts.forEach((p,j)=>{const x=(p.x-ox)*U,y=(p.y-oy)*U;
+      if(p.udara){if(!naik){const a=t.pts[j-1];g.lineTo((a.x-ox)*U,(a.y-oy)*U);h.moveTo((a.x-ox)*U,(a.y-oy)*U)}h.lineTo(x,y);ada=naik=true;return}
+      if(!j)g.moveTo(x,y);else if(naik){const a=t.pts[j-1];g.moveTo((a.x-ox)*U,(a.y-oy)*U);g.lineTo(x,y)}else if(j===t.pts.length-1||Math.hypot(x-lx,y-ly)>6)g.lineTo(x,y);else return;naik=false;lx=x;ly=y});t.path=g;t.pathUdara=ada?h:null});
   // tempat yang dilewati dan kapan
   const lewat=new Map(),besar=new Set();
   trips.forEach((t,i)=>t.pts.forEach((p,j)=>{const cek=(la,lo,d)=>{const q=dekat(la,lo,4.5);if(q&&!lewat.has(q))lewat.set(q,[i,d])};
-    cek(p.lat,p.lon,p.d);const q=t.pts[j-1];if(q){const g=p.d-q.d;if(g>3&&g<40)for(let s=3;s<g;s+=3)cek(q.lat+(p.lat-q.lat)*s/g,q.lon+(p.lon-q.lon)*s/g,q.d+s)}}));
+    if(p.terbang)return;cek(p.lat,p.lon,p.d);const q=t.pts[j-1];if(q&&!p.udara){const g=p.d-q.d;if(g>3&&g<40)for(let s=3;s<g;s+=3)cek(q.lat+(p.lat-q.lat)*s/g,q.lon+(p.lon-q.lon)*s/g,q.d+s)}}));
   const m=.0006;for(const p of TEMPAT){if(p.r<3)continue;if(p.x>X0-.02&&p.x<X1+.02&&p.y>Y0-.03&&p.y<Y1+.03)besar.add(p)}
   const calon=[...new Set([...lewat.keys(),...besar])].sort((a,b)=>b.r-a.r||(lewat.has(b)-lewat.has(a))||a.i-b.i).slice(0,500);
-  return{trips,N,f0,fj,kep,C,maks,ks,ox,oy,U,total,lewat,calon,opsi,rk,nama:'',tempo:-99,alfa:new Map()}}
+  return{trips,N,f0,fj,kep,C,maks,ks,ox,oy,U,total,lewat,calon,opsi,rk,kartu,nama:'',tempo:-99,alfa:new Map()}}
 
 /* ---------- Menggambar satu frame ---------- */
+function garisUdara(g,path,warna,u){g.strokeStyle=warna;g.lineWidth=9*u;g.globalAlpha=.2;g.stroke(path);
+  g.lineCap='butt';g.setLineDash([13*u,8*u]);g.lineWidth=3.4*u;g.globalAlpha=1;g.stroke(path);g.setLineDash([]);g.lineCap='round'}
+function ikon(g,m,x,y,uk,warna,putar){const p=IKON[m];if(!p)return;g.save();g.translate(x,y);if(putar)g.rotate(putar);g.scale(uk/24,uk/24);g.translate(-12,-12);g.fillStyle=warna;g.fill(p);g.restore()}
+const KY=985,KT=112; // kartu perjalanan: posisi atas dan tinggi
 const F=(w,s)=>w+' '+s+'px Overpass, sans-serif';
 function gambar(g,R,f){
   const c=R.C[f],k=R.kep[f],t=R.trips[k.ti],selesai=f>R.f0+R.fj;
@@ -216,14 +289,20 @@ function gambar(g,R,f){
   g.setTransform(s,0,0,s,tx,ty);
   const n=selesai?R.trips.length:k.ti;
   for(const[w,a]of garis){g.lineWidth=w/s;g.globalAlpha=a;for(let i=0;i<n;i++){g.strokeStyle=R.trips[i].warna;g.stroke(R.trips[i].path)}}
+  for(let i=0;i<n;i++){const t=R.trips[i];if(t.pathUdara)garisUdara(g,t.pathUdara,t.warna,1/s)}
   g.setTransform(1,0,0,1,0,0);
   const X=x=>(x-c.x)*c.s+W/2,Y=y=>(y-c.y)*c.s+CY,hx=X(k.x),hy=Y(k.y);
-  if(!selesai&&f>=R.f0){g.beginPath();g.moveTo(X(t.pts[0].x),Y(t.pts[0].y));for(let i=1;i<=k.lo;i++)g.lineTo(X(t.pts[i].x),Y(t.pts[i].y));g.lineTo(hx,hy);
-    g.strokeStyle=t.warna;for(const[w,a]of garis){g.lineWidth=w;g.globalAlpha=a;g.stroke()}}
+  if(!selesai&&f>=R.f0){const darat=new Path2D(),udara=new Path2D();let naik=null;
+    for(let i=1;i<=k.lo+1;i++){const a=t.pts[i-1],b=t.pts[i];if(!b)break;const q=b.udara?udara:darat,akhir=i===k.lo+1;
+      if(naik!==q){q.moveTo(X(a.x),Y(a.y));naik=q}q.lineTo(akhir?hx:X(b.x),akhir?hy:Y(b.y))}
+    g.strokeStyle=t.warna;for(const[w,a]of garis){g.lineWidth=w;g.globalAlpha=a;g.stroke(darat)}
+    garisUdara(g,udara,t.warna,1)}
   g.globalAlpha=1;
   const teks=(s,x,y,font,al,warna,garis)=>{g.font=font;g.textAlign=al;g.lineJoin='round';g.lineWidth=garis||6;g.strokeStyle='rgba(0,14,14,.62)';g.strokeText(s,x,y);g.fillStyle=warna||'#fff';g.fillText(s,x,y)};
   // nama tempat
-  const kotak=[[60,110,660,325],[0,H-70,W,H]];if(!selesai)kotak.push([hx-14,hy-14,hx+14,hy+14]);
+  const rs=!selesai&&k.ruas,mk=rs&&IKON[rs.moda]?rs.moda:null,kt=!selesai&&!R.opsi.polos&&R.kartu[f],rh=mk?30:14;
+  const kotak=[[60,110,660,325],[0,H-70,W,H]];if(!selesai)kotak.push([hx-rh,hy-rh,hx+rh,hy+rh]);
+  if(R.opsi.kendaraan&&!selesai)kotak.push([36,KY-8,644,KY+KT+8]);
   if(selesai&&R.rk)kotak.push([0,R.rk.atas-14,W,H]);
   if(R.opsi.polos)kotak.length=0;
   let jml=0;
@@ -237,21 +316,33 @@ function gambar(g,R,f){
     let a=R.alfa.get(p)||0;a=Math.max(0,Math.min(1,a+(ok?.1:-.14)));R.alfa.set(p,a);
     if(a>0&&x>-80&&x<W+80&&y>-40&&y<H+40){g.globalAlpha=a;g.beginPath();g.arc(x,y,p.r===3?5:4,0,7);g.fillStyle='#fff';g.fill();teks(p.nama,x,y+uk+5,F(p.r>1?900:700,uk),'center','#fff',p.r>1?6:4)}}
   g.globalAlpha=1;
-  if(!selesai){g.globalAlpha=.35;g.fillStyle=t.warna;g.beginPath();g.arc(hx,hy,17+2*Math.sin(f/5),0,7);g.fill();g.globalAlpha=1;g.fillStyle='#fff';g.beginPath();g.arc(hx,hy,8,0,7);g.fill();
-    if(f>=R.f0&&(t.b-t.a)*R.fj>=12&&!R.opsi.polos)teks('+'+km(k.d)+' km',hx+(hx>W-190?-18:18),hy-14,F(900,26),hx>W-190?'right':'left')}
+  if(!selesai){g.globalAlpha=.35;g.fillStyle=t.warna;g.beginPath();g.arc(hx,hy,17+2*Math.sin(f/5),0,7);g.fill();g.globalAlpha=1;g.fillStyle='#fff';g.beginPath();g.arc(hx,hy,mk?25:8,0,7);g.fill();
+    if(mk){let arah=0;if(mk==='pesawat'){const a=t.pts[k.lo],b=t.pts[k.lo+1]||a;arah=Math.atan2(b.y-a.y,b.x-a.x)+Math.PI/2}ikon(g,mk,hx,hy,33,'#10231c',arah)}
+    if(f>=R.f0&&(t.b-t.a)*R.fj>=12&&!R.opsi.polos)teks('+'+km(k.d)+' km',hx+(hx>W-190?-1:1)*(mk?32:18),hy-14,F(900,26),hx>W-190?'right':'left')}
   if(R.opsi.polos)return;
   // judul dan penghitung
   if(f-R.tempo>=9||f<R.tempo){const q=dekat(k.lat,k.lon,40);if(q)R.nama=q.nama;R.tempo=f}
   const d=new Date(t.t),gr=g.createLinearGradient(0,0,0,360);gr.addColorStop(0,'rgba(0,16,14,.6)');gr.addColorStop(1,'rgba(0,16,14,0)');g.fillStyle=gr;g.fillRect(0,0,W,360);
   if(R.judul)teks(R.judul,W/2,150,F(700,28),'center');
   teks(km(selesai?R.total:k.km)+' km',W/2,238,F(900,88),'center','#fff',9);
+  if(kt){const r=kt.r,w=kt.warna.warna,x0=44,x1=636;g.globalAlpha=Math.min(1,(f-kt.f+3)/8);
+    g.fillStyle='rgba(0,26,20,.86)';g.beginPath();g.roundRect?g.roundRect(x0,KY,x1-x0,KT,16):g.rect(x0,KY,x1-x0,KT);g.fill();g.strokeStyle=w;g.lineWidth=3;g.stroke();
+    g.fillStyle=w;g.beginPath();g.arc(x0+56,KY+KT/2,32,0,7);g.fill();
+    if(IKON[r.moda])ikon(g,r.moda,x0+56,KY+KT/2,42,'#10231c');else{g.fillStyle='#10231c';g.beginPath();g.arc(x0+56,KY+KT/2,10,0,7);g.fill()}
+    const xt=x0+106,sama=r.dari===r.ke,pp=r.pp?' PP':'',jt=km(r.km)+' km',dt=new Date(r.t),tk=(s,x,y,c,al)=>{g.textAlign=al||'left';g.fillStyle=c;g.fillText(s,x,y)};
+    let uk=31,A=sama?'Sekitar '+r.dari:r.dari,B=sama?'':r.ke+pp;const lebar=()=>{g.font=F(900,uk);return g.measureText(A).width+(B?46+g.measureText(B).width:0)},mx=x1-22-xt;
+    while(uk>23&&lebar()>mx)uk--;
+    while(lebar()>mx&&(A.length>6||B.length>6)){const q=A.length>=B.length;const pd=z=>z.replace(/\u2026$/,'').slice(0,-1).trimEnd()+'\u2026';if(q)A=pd(A);else B=pd(B)}
+    const ya=KY+49;tk(A,xt,ya,'#fff');
+    if(B){const xa=xt+g.measureText(A).width+10,yp=ya-uk*.32;g.strokeStyle=w;g.lineWidth=4;g.beginPath();g.moveTo(xa,yp);g.lineTo(xa+25,yp);g.moveTo(xa+16,yp-8);g.lineTo(xa+25,yp);g.lineTo(xa+16,yp+8);g.stroke();tk(B,xa+36,ya,'#fff')}
+    g.font=F(700,24);tk((r.moda==='lain'?'':MODA[r.moda][0]+', ')+dt.getDate()+' '+BULAN[dt.getMonth()],xt,KY+86,'#c4d3cd');g.font=F(900,27);tk(jt,x1-22,KY+87,w,'right');g.globalAlpha=1}
   const g2=Math.max(0,Math.min(1,(f-R.f0-R.fj-24)/20));
   if(g2<1){g.globalAlpha=1-g2;teks((R.nama?R.nama+', ':'')+BULAN[d.getMonth()]+' '+d.getFullYear(),W/2,290,F(700,30),'center')}
   if(g2>0){g.globalAlpha=g2;teks(R.rk.jumlah+' perjalanan, '+R.lewat.size+' tempat',W/2,290,F(700,30),'center');
     const y0=R.rk.atas,gb=g.createLinearGradient(0,y0-90,0,y0+50);gb.addColorStop(0,'rgba(0,16,14,0)');gb.addColorStop(1,'rgba(0,16,14,.66)');g.fillStyle=gb;g.fillRect(0,y0-90,W,H-y0+90);
     // kolom km berhenti di x=622 supaya tidak tertutup tombol TikTok/Reels
     R.rk.baris.forEach((b,i)=>{const v=Math.max(0,Math.min(1,(f-R.f0-R.fj-30-i*4)/10));if(!v)return;const y=y0+40+i*TB;g.globalAlpha=v;
-      g.fillStyle=b.warna;g.fillRect(48,y-17,24,17);teks(km(b.km)+' km',622,y,F(900,23),'right',b.warna,5);const lk=g.measureText(km(b.km)+' km').width;
+      if(R.opsi.kendaraan&&IKON[b.moda])ikon(g,b.moda,60,y-9,28,b.warna);else{g.fillStyle=b.warna;g.fillRect(48,y-17,24,17)}teks(km(b.km)+' km',622,y,F(900,23),'right',b.warna,5);const lk=g.measureText(km(b.km)+' km').width;
       const ket=b.ket?', '+b.ket:'';g.font=F(700,23);let n=b.nama;while(n.length>4&&g.measureText(n+ket).width>622-lk-14-86)n=n.slice(0,-2).trimEnd()+'\u2026';
       teks(n+ket,86,y,F(700,23),'left','#fff',5)})}
   g.globalAlpha=1;
@@ -287,20 +378,21 @@ async function rekam(R,kanvas,lapor,id){
 
 /* ---------- Data contoh ---------- */
 function contoh(){
-  const K={jog:[-7.8014,110.3647],mgl:[-7.4706,110.2178],mun:[-7.5811,110.2928],sle:[-7.7156,110.3556],tem:[-7.32,110.18],won:[-7.3632,109.9027],kla:[-7.7058,110.6064],pra:[-7.75,110.4942],sol:[-7.5561,110.8317],wno:[-7.9656,110.6036],btl:[-7.8881,110.3289],par:[-8.02,110.33],sal:[-7.33,110.5],ung:[-7.13,110.41],smg:[-6.9931,110.4208],mdn:[-7.6298,111.5239],ngw:[-7.4,111.45],sby:[-7.2492,112.7508],mjk:[-7.47,112.43],pwt:[-7.4214,109.2344],kbm:[-7.67,109.65],ptr:[-7.72,110.0],bdg:[-6.9222,107.6069],tsk:[-7.3274,108.2207]};
-  const rute=[[1,12,'jog sle mun mgl'],[1,20,'mgl mun sle jog btl par'],[2,8,'par btl jog pra kla sol'],[3,3,'sol kla pra jog wno'],[4,14,'wno jog sle mun mgl tem won'],[5,2,'won tem mgl sal ung smg'],[6,18,'smg ung sal sol'],[7,9,'sol ngw mdn mjk sby'],[8,17,'sby mjk mdn ngw sol kla jog'],[10,4,'jog ptr kbm pwt tsk bdg'],[11,22,'bdg tsk pwt kbm ptr jog'],[12,24,'jog pra kla']];
-  const P=[];let s=7;const acak=()=>(s=(s*16807)%2147483647)/2147483647-.5;
-  for(const[b,h,r]of rute){let t=new Date(2026,b-1,h,7).getTime();const a=r.split(' ').map(k=>K[k]);
+  const K={jog:[-7.8014,110.3647],mgl:[-7.4706,110.2178],mun:[-7.5811,110.2928],sle:[-7.7156,110.3556],tem:[-7.32,110.18],won:[-7.3632,109.9027],kla:[-7.7058,110.6064],pra:[-7.75,110.4942],sol:[-7.5561,110.8317],wno:[-7.9656,110.6036],btl:[-7.8881,110.3289],par:[-8.02,110.33],sal:[-7.33,110.5],ung:[-7.13,110.41],smg:[-6.9931,110.4208],mdn:[-7.6298,111.5239],ngw:[-7.4,111.45],dps:[-8.7467,115.1668],sby:[-7.2492,112.7508],mjk:[-7.47,112.43],pwt:[-7.4214,109.2344],kbm:[-7.67,109.65],ptr:[-7.72,110.0],bdg:[-6.9222,107.6069],tsk:[-7.3274,108.2207]};
+  const rute=[[1,12,'jog sle mun mgl'],[1,20,'mgl mun sle jog btl par'],[2,8,'par btl jog pra kla sol'],[3,3,'sol kla pra jog wno'],[4,14,'wno jog sle mun mgl tem won'],[5,2,'won tem mgl sal ung smg'],[6,18,'smg ung sal sol'],[7,9,'sol ngw mdn mjk sby'],[8,17,'sby mjk mdn ngw sol kla jog'],[9,11,'jog dps','pesawat'],[9,15,'dps jog','pesawat'],[10,4,'jog ptr kbm pwt tsk bdg','kereta'],[11,22,'bdg tsk pwt kbm ptr jog','kereta'],[12,24,'jog pra kla']];
+  const P=[],M=[],JN={kereta:'IN_TRAIN',pesawat:'FLYING'};let s=7;const acak=()=>(s=(s*16807)%2147483647)/2147483647-.5;
+  for(const[b,h,r,v]of rute){let t=new Date(2026,b-1,h,7).getTime();const a=r.split(' ').map(k=>K[k]),t0=t;
     for(let i=0;i<a.length;i++){if(i){const n=Math.ceil(jarak({lat:a[i-1][0],lon:a[i-1][1]},{lat:a[i][0],lon:a[i][1]})/5),bx=acak()*.07,by=acak()*.07;
-      for(let j=1;j<n;j++){const u=j/n,w=Math.sin(u*Math.PI);t+=36e4;P.push({lat:a[i-1][0]+(a[i][0]-a[i-1][0])*u+by*w+acak()*.007,lon:a[i-1][1]+(a[i][1]-a[i-1][1])*u+bx*w+acak()*.007,t})}}
-      t+=36e4;P.push({lat:a[i][0],lon:a[i][1],t})}}
-  return P}
+      if(v==='pesawat')t+=6e6;else for(let j=1;j<n;j++){const u=j/n,w=Math.sin(u*Math.PI);t+=36e4;P.push({lat:a[i-1][0]+(a[i][0]-a[i-1][0])*u+by*w+acak()*.007,lon:a[i-1][1]+(a[i][1]-a[i-1][1])*u+bx*w+acak()*.007,t})}}
+      t+=36e4;P.push({lat:a[i][0],lon:a[i][1],t})}
+    M.push({t0,t1:t,km:jarak({lat:a[0][0],lon:a[0][1]},{lat:a[a.length-1][0],lon:a[a.length-1][1]}),j:JN[v]||'IN_PASSENGER_VEHICLE'})}
+  P.moda=M;return P}
 
 /* ---------- Cuplikan di atas halaman ---------- */
 let demoJalan=false;
 async function demo(){
   try{await Promise.all([muatTempat(),document.fonts.load('900 20px Overpass'),document.fonts.load('700 20px Overpass')]);
-    const R=rencana(susunTrip(contoh(),2026),{intro:.3,jalan:20,akhir:3,petakMaks:110,polos:true});await ambilSemua(R.ks);
+    const R=(c=>rencana(kendarai(susunTrip(c,2026),c.moda),{intro:.3,jalan:22,akhir:3,petakMaks:110,polos:true,kendaraan:true}))(contoh());await ambilSemua(R.ks);
     const kv=$('demo'),g=kv.getContext('2d',{alpha:false});let f=0,l=0;demoJalan=true;kv.classList.add('siap');
     const diam=matchMedia('(prefers-reduced-motion: reduce)').matches;
     if(diam){for(let i=0;i<14;i++)gambar(g,R,R.N-1);return}
@@ -323,10 +415,11 @@ function catat(l){try{
 }catch(e){/* penghitung tidak boleh mengganggu alat */}}
 
 /* ---------- Langkah-langkah ---------- */
-let semua=null,video=null,urlVideo=null,isContoh=false,bangun=null;
-function ke(n){if(n===3){$('atur').hidden=false;$('proses').hidden=true}document.querySelectorAll('.langkah').forEach(e=>e.hidden=e.id!=='l'+n);
+let semua=null,video=null,urlVideo=null,versi='biasa',V={},ganti=new Map(),pv=0,jeda=false,isContoh=false,bangun=null;
+const HARGA={biasa:'Rp5.000',kendaraan:'Rp7.000'};
+function ke(n){pv++;if(n===3){$('atur').hidden=false;$('proses').hidden=true}document.querySelectorAll('.langkah').forEach(e=>e.hidden=e.id!=='l'+n);
   [...$('rel').children].forEach((e,i)=>{e.className=i+1<n?'lewat':i+1===n?'kini':'';i+1===n?e.setAttribute('aria-current','step'):e.removeAttribute('aria-current')});
-  $('atas').hidden=n>2;if(n>2)demoJalan=false;scrollTo(0,0);const h=document.querySelector('#l'+n+' h2');if(h)h.focus({preventScroll:true})}
+  $('atas').hidden=n>2;if(n>2)demoJalan=false;scrollTo(0,0);const h=document.querySelector('#l'+n+' h2');if(h)h.focus({preventScroll:true});if(n===4)bukaVersi(versi)}
 const pesan=(id,s)=>{$(id).textContent=s;$(id).hidden=!s};
 document.querySelectorAll('[data-ke]').forEach(b=>b.onclick=()=>{kerja++;$('buat').disabled=false;if(b.dataset.ke==='5')tanyaYakin(false);ke(+b.dataset.ke)});
 document.querySelectorAll('[data-hp]').forEach(b=>b.onclick=()=>pilihHp(b.dataset.hp));
@@ -351,34 +444,76 @@ $('berkas').onchange=async e=>{const b=e.target.files[0];e.target.value='';if(!b
 document.querySelectorAll('[data-contoh]').forEach(b=>b.onclick=()=>{semua=contoh();isContoh=true;catat('contoh');siapkanTahun()});
 $('buat').onclick=async()=>{
   pesan('salah3','');const id=++kerja;$('buat').disabled=true;
-  const lapor=(a,s)=>{if(id!==kerja)return;$('isi').style.transform='scaleX('+a+')';$('persen').textContent=Math.round(a*100)+'%';if(s)$('status').textContent=s};
   try{
     await Promise.all([muatTempat(),document.fonts.load('900 20px Overpass'),document.fonts.load('700 20px Overpass'),document.fonts.load('400 20px Overpass')]);
-    const th=+$('tahun').value,trips=susunTrip(semua,th);if(!trips.length)throw Error('kosong');
-    $('atur').hidden=true;$('proses').hidden=false;lapor(0,'Mengambil peta satelit');scrollTo(0,0);await tunggu(30);if(id!==kerja)throw Error('batal');
-    try{bangun=await navigator.wakeLock.request('screen')}catch(e){}
-    const R=rencana(trips,{intro:1,jalan:Math.min(23,8+trips.length*1.1),akhir:7,petakMaks:340});R.judul=$('judul').value.trim();
-    await ambilSemua(R.ks,a=>lapor(a*.3));if(id!==kerja)throw Error('batal');
-    lapor(.3,'Menggambar perjalananmu');
-    video=await rekam(R,$('kanvas'),a=>lapor(.3+a*.7),id);
-    if(urlVideo)URL.revokeObjectURL(urlVideo);urlVideo=URL.createObjectURL(video);
-    $('hasil').src=urlVideo;$('ringkas').textContent=km(R.total)+' km, '+R.rk.jumlah+' perjalanan, '+R.lewat.size+' tempat.';
-    ke(4);if(!isContoh)catat('video_jadi')
+    if(!susunTrip(semua,+$('tahun').value).length)throw Error('kosong');
+    for(const k in V)buang(k);ganti=new Map();versi='biasa';
+    $('atur').hidden=true;$('proses').hidden=false;const lapor=a=>{if(id!==kerja)return;$('isi').style.transform='scaleX('+a+')';$('persen').textContent=Math.round(a*100)+'%'};
+    lapor(0);scrollTo(0,0);await tunggu(30);if(id!==kerja)throw Error('batal');
+    const R=siapkan('biasa');lepasPetak(R.ks);await ambilSemua(R.ks,lapor);if(id!==kerja)throw Error('batal');
+    $('ringkas').textContent=km(R.total)+' km, '+R.rk.jumlah+' perjalanan, '+R.lewat.size+' tempat.';
+    siapkan('kendaraan');isiKendaraan();ke(4);if(!isContoh)catat('video_jadi')
   }catch(x){if(x.message!=='batal'&&id===kerja){console.error(x);if(!isContoh)catat('video_gagal');$('atur').hidden=false;$('proses').hidden=true;
-    pesan('salah3',{kosong:'Tidak ada perjalanan lebih dari 1 km di tahun itu. Coba pilih tahun lain.',peta:'Peta satelit gagal dimuat. Cek internetmu, lalu tekan Buat video lagi.',peramban:'Browser ini belum bisa membuat video. Buka halaman ini di Chrome.'}[x.message]||'Video gagal dibuat di HP ini. Tutup aplikasi lain, lalu tekan Buat video lagi.')}}
-  if(id===kerja)$('buat').disabled=false;if(bangun){bangun.release().catch(()=>{});bangun=null}};
+    pesan('salah3',{kosong:'Tidak ada perjalanan lebih dari 1 km di tahun itu. Coba pilih tahun lain.',peta:'Peta satelit gagal dimuat. Cek internetmu, lalu tekan Buat video lagi.'}[x.message]||'Video gagal dibuat di HP ini. Tutup aplikasi lain, lalu tekan Buat video lagi.')}}
+  if(id===kerja)$('buat').disabled=false};
+
+/* ---------- Dua versi: biasa dan kendaraan ---------- */
+// Preview digambar langsung di layar. MP4 baru dibuat setelah versinya dipilih, jadi tidak perlu menunggu dua video.
+function buang(k){if(V[k]&&V[k].url)URL.revokeObjectURL(V[k].url);delete V[k]}
+function siapkan(k){if(V[k])return V[k].R;
+  const trips=susunTrip(semua,+$('tahun').value),n=trips.length;if(k==='kendaraan')kendarai(trips,semua.moda||[],ganti);
+  const R=rencana(trips,k==='kendaraan'?{intro:1,jalan:Math.min(29,9+n*1.3),akhir:7,petakMaks:340,kendaraan:true}:{intro:1,jalan:Math.min(23,8+n*1.1),akhir:7,petakMaks:340});
+  R.judul=$('judul').value.trim();V[k]={R};return R}
+async function bukaVersi(k){
+  const id=++pv;versi=k;jeda=false;$('jeda').textContent='Jeda';pesan('salah4','');
+  document.querySelectorAll('[data-versi]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.versi===k));$('infokendaraan').hidden=k!=='kendaraan';
+  $('lanjut').textContent='Pilih versi '+(k==='biasa'?'biasa':'kendaraan')+', '+HARGA[k];$('lanjut').disabled=true;
+  const kv=$('pratinjau');kv.classList.add('sibuk');$('muat').hidden=false;
+  try{await tunggu(30);if(id!==pv)return;const R=siapkan(k);lepasPetak(R.ks);await ambilSemua(R.ks,a=>{if(id===pv)$('muat').textContent='Memuat peta '+Math.round(a*100)+'%'});if(id!==pv)return;
+    $('lanjut').disabled=false;putarPratinjau(R,id)}
+  catch(x){if(id!==pv)return;console.error(x);pesan('salah4',x.message==='peta'?'Peta satelit gagal dimuat. Cek internetmu, lalu tekan versi yang kamu mau lagi.':'Preview gagal dibuka. Tutup aplikasi lain, lalu coba lagi.')}
+  kv.classList.remove('sibuk');$('muat').hidden=true;$('muat').textContent='Memuat peta'}
+function putarPratinjau(R,id){const g=$('pratinjau').getContext('2d',{alpha:false});R.alfa.clear();R.tempo=-99;R.nama='';let w0=0,ms=0,l=-1;
+  (function maju(w){if(id!==pv)return;if(w0&&!jeda&&!document.hidden)ms+=Math.max(0,Math.min(200,w-w0));w0=w;
+    const f=Math.floor(ms/1000*FPS)%R.N;if(f!==l){if(f<l){R.alfa.clear();R.tempo=-99}l=f;gambar(g,R,f)}requestAnimationFrame(maju)})(performance.now())}
+document.querySelectorAll('[data-versi]').forEach(b=>b.onclick=()=>{if(b.dataset.versi==='kendaraan'&&!isContoh)catat('lihat_kendaraan');bukaVersi(b.dataset.versi)});
+$('pratinjau').onclick=$('jeda').onclick=()=>{jeda=!jeda;$('jeda').textContent=jeda?'Putar':'Jeda'};
+$('pratinjau').oncontextmenu=e=>e.preventDefault();
+const semuaRuas=()=>V.kendaraan.R.trips.flatMap(t=>t.ruas);
+function isiKendaraan(){const S=semuaRuas(),h={};for(const r of S)if(r.km>=3)h[r.moda]=(h[r.moda]||0)+1;
+  const ada=Object.keys(MODA).filter(m=>h[m]&&m!=='lain').map(m=>h[m]+' kali '+MODA[m][0].toLowerCase());
+  $('ketemu').textContent=ada.length?'Terbaca di filemu: '+ada.join(', ')+'.':'Jenis kendaraan tidak tercatat di filemu. Kamu bisa mengisinya sendiri di bawah ini.';
+  const atas=[...S].sort((a,b)=>b.km-a.km).slice(0,40).filter(r=>r.km>=3).sort((a,b)=>a.t-b.t),kt=$('ruas');kt.textContent='';
+  for(const r of atas){const l=document.createElement('label'),s=document.createElement('span'),p=document.createElement('select'),d=new Date(r.t);
+    s.textContent=(r.dari===r.ke?'Sekitar '+r.dari:r.dari+' ke '+r.ke+(r.pp?' PP':''))+', '+d.getDate()+' '+BULAN[d.getMonth()]+', '+km(r.km)+' km';
+    for(const m in MODA){const o=document.createElement('option');o.value=m;o.textContent=MODA[m][0];p.append(o)}
+    p.value=r.moda;p.onchange=()=>{ganti.set(r.kunci,p.value);ubahKendaraan()};l.append(s,p);kt.append(l)}
+  $('semuamotor').hidden=!h.mobil}
+function ubahKendaraan(){buang('kendaraan');siapkan('kendaraan');isiKendaraan();bukaVersi('kendaraan')}
+$('semuamotor').onclick=()=>{for(const r of semuaRuas())if(r.moda==='mobil')ganti.set(r.kunci,'motor');ubahKendaraan()};
+function mode4(buat){$('pilihan').hidden=buat;$('kendali').hidden=buat;$('proses4').hidden=!buat}
+$('lanjut').onclick=async()=>{const k=versi,v=V[k],id=++kerja;if(!v)return;
+  const lanjut=()=>{video=v.video;urlVideo=v.url;$('sudah').hidden=true;pasangHarga();tanyaYakin(false);ke(5);if(!isContoh){catat('qris');catat('pilih_'+k)}};
+  if(v.video)return lanjut();
+  pv++;pesan('salah4','');mode4(true);scrollTo(0,0);const lapor=a=>{if(id!==kerja)return;$('isi4').style.transform='scaleX('+a+')';$('persen4').textContent=Math.round(a*100)+'%'};lapor(0);
+  try{try{bangun=await navigator.wakeLock.request('screen')}catch(e){}
+    const b=await rekam(v.R,$('pratinjau'),lapor,id);if(id!==kerja)throw Error('batal');v.video=b;v.url=URL.createObjectURL(b);mode4(false);lanjut()}
+  catch(x){if(id===kerja){mode4(false);console.error(x);if(!isContoh)catat('video_gagal');bukaVersi(k);
+    pesan('salah4',x.message==='peramban'?'Browser ini belum bisa membuat video. Buka halaman ini di Chrome.':'Video gagal dibuat di HP ini. Tutup aplikasi lain, lalu coba lagi.')}}
+  if(bangun&&id===kerja){bangun.release().catch(()=>{});bangun=null}};
+$('batal4').onclick=()=>{kerja++;if(bangun){bangun.release().catch(()=>{});bangun=null}mode4(false);bukaVersi(versi)};
 // Sebelum download, ditanya sekali lagi dengan QRIS yang masih tampil
-const teksBayar=[$('judulbayar').textContent,$('teksbayar').textContent];
+const teksBayar=['',$('teksbayar').textContent];
+function pasangHarga(){teksBayar[0]='Sawer minimal '+HARGA[versi]+' untuk download video'+(versi==='kendaraan'?' versi kendaraan':'')}
+pasangHarga();
 function tanyaYakin(y){$('judulbayar').textContent=y?'Yakin sudah kirim sawer???':teksBayar[0];
-  $('teksbayar').textContent=y?'Download hanya untuk yang sudah kirim sawer minimal Rp5.000. Kalau belum, scan QRIS ini dulu.':teksBayar[1];
+  $('teksbayar').textContent=y?'Download hanya untuk yang sudah kirim sawer minimal '+HARGA[versi]+'. Kalau belum, scan QRIS ini dulu.':teksBayar[1];
   $('sudahbayar').hidden=y;$('yakin').hidden=!y;$('lihatlagi').hidden=y;if(y||!$('l5').hidden){scrollTo(0,0);$('judulbayar').focus({preventScroll:true})}}
 $('sudahbayar').onclick=()=>{if(!isContoh)catat('sudah_bayar');tanyaYakin(true)};
-$('hasil').oncontextmenu=e=>e.preventDefault();
-$('lanjut').onclick=()=>{$('sudah').hidden=true;$('hasil').pause();tanyaYakin(false);ke(5);if(!isContoh)catat('qris')};
 // iPhone: simpan lewat menu Bagikan, karena download biasa sering tidak menyimpan apa-apa di sana
 const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
 let bisaBagi=false;try{bisaBagi=!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.mp4',{type:'video/mp4'})]}))}catch(e){}
-const namaVideo=()=>'jejak-'+$('tahun').value+'.'+(video.type.includes('webm')?'webm':'mp4');
+const namaVideo=()=>'jejak-'+$('tahun').value+(versi==='kendaraan'?'-kendaraan':'')+'.'+(video.type.includes('webm')?'webm':'mp4');
 const ulang=ios?'Kalau tetap tidak ada, buka remisek.my.id/jejak di Safari dan buat lagi videonya. Sawermu tetap berlaku, tidak perlu bayar lagi.':'Kalau tidak ada, buka remisek.my.id/jejak di Chrome dan buat lagi videonya. Sawermu tetap berlaku, tidak perlu bayar lagi.';
 function kabar(judul,isi){$('sudah').innerHTML='<b></b><br><span></span>';$('sudah').firstChild.textContent=judul;$('sudah').lastChild.textContent=isi;$('sudah').hidden=false;$('sudah').scrollIntoView({behavior:'smooth',block:'nearest'})}
 function unduh(){if(!isContoh)catat('download');const a=document.createElement('a');a.href=urlVideo;a.download=namaVideo();document.body.append(a);a.click();a.remove();
